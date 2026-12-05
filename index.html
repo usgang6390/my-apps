@@ -3,30 +3,309 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>내가 만든 앱 목록</title>
+  <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin" />
+  <title>내가 만든 앱 모음</title>
   <style>
-    body { font-family: sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; background: #f7f8fa; }
-    h1 { text-align: center; margin-bottom: 24px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-    .card { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-    .card h2 { margin: 0 0 8px; font-size: 1.2rem; }
-    .card p { color: #555; font-size: 0.95rem; margin-bottom: 16px; }
-    .btn { display: inline-block; padding: 10px 16px; background: #2563eb; color: #fff; text-decoration: none; border-radius: 8px; font-weight: bold; }
+    :root {
+      --xmas-bg-1: #0f291e;
+      --xmas-bg-2: #1b4332;
+      --xmas-accent-red: #b91c1c;
+      --xmas-accent-gold: #eab308;
+      --glass-bg: rgba(255, 250, 245, 0.78);
+      --glass-card: rgba(255, 255, 255, 0.74);
+      --glass-card-hover: rgba(255, 255, 255, 0.9);
+      --glass-border: rgba(255, 255, 255, 0.55);
+      --text-main: #14261d;
+      --text-sub: #374151;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      position: relative;
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(185, 28, 28, 0.28), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(234, 179, 8, 0.22), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(22, 101, 52, 0.35), transparent 55%),
+        linear-gradient(155deg, var(--xmas-bg-1) 0%, var(--xmas-bg-2) 55%, #2b1418 100%);
+      overflow-x: hidden;
+    }
+
+    /* 반투명 크리스마스 눈송이·빛망울 오버레이 */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.55;
+      background-image:
+        radial-gradient(2.5px 2.5px at 12% 18%, rgba(255, 255, 255, 0.85) 50%, transparent 52%),
+        radial-gradient(2px 2px at 28% 62%, rgba(255, 255, 255, 0.7) 50%, transparent 52%),
+        radial-gradient(3px 3px at 44% 28%, rgba(254, 240, 138, 0.75) 50%, transparent 52%),
+        radial-gradient(2px 2px at 63% 74%, rgba(255, 255, 255, 0.8) 50%, transparent 52%),
+        radial-gradient(3px 3px at 78% 22%, rgba(255, 255, 255, 0.75) 50%, transparent 52%),
+        radial-gradient(2.5px 2.5px at 90% 54%, rgba(254, 202, 202, 0.7) 50%, transparent 52%),
+        radial-gradient(2px 2px at 35% 84%, rgba(255, 255, 255, 0.65) 50%, transparent 52%),
+        radial-gradient(2.5px 2.5px at 68% 42%, rgba(255, 255, 255, 0.7) 50%, transparent 52%);
+      background-size: 320px 320px;
+      animation: snowDrift 18s linear infinite;
+    }
+
+    @keyframes snowDrift {
+      0% {
+        transform: translateY(-20px);
+      }
+      100% {
+        transform: translateY(40px);
+      }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .hero-header {
+      text-align: center;
+      margin-bottom: 24px;
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: rgba(15, 41, 30, 0.52);
+      border: 1px solid rgba(254, 240, 138, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fffbeb;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(185, 28, 28, 0.72);
+      color: #fef08a;
+      border: 1px solid rgba(254, 240, 138, 0.45);
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+    }
+
+    .panel {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 20px 24px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+      margin-bottom: 24px;
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .grid {
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .grid.active {
+      display: grid;
+    }
+
+    /* 버튼 대신 박스 전체가 클릭되는 카드 */
+    .card {
+      position: relative;
+      background: var(--glass-card);
+      border: 1px solid var(--glass-border);
+      border-top: 4px solid var(--xmas-accent-red);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 22px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+      cursor: pointer;
+      transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .card:nth-child(2) {
+      border-top-color: #15803d;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      background: var(--glass-card-hover);
+      border-color: rgba(234, 179, 8, 0.75);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+    }
+
+    .card:focus-visible {
+      outline: 3px solid var(--xmas-accent-gold);
+      outline-offset: 2px;
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+      color: var(--text-main);
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--text-sub);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 10px 16px;
+      background: #15803d;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: #166534;
+    }
+
+    .btn.secondary {
+      background: rgba(71, 85, 105, 0.88);
+    }
+
+    .btn.secondary:hover {
+      background: #334155;
+    }
+
+    .err {
+      color: #b91c1c;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-top: 10px;
+    }
   </style>
 </head>
 <body>
-  <h1>내가 만든 앱 모음</h1>
-  <div class="grid">
-    <div class="card">
-      <h2>1. 오늘 할 일 (To-Do)</h2>
-      <p>브라우저에 자동 저장되는 간단한 할 일 관리 웹앱입니다.</p>
-      <a class="btn" href="./todo.html">앱 실행하기</a>
-    </div>
-    <div class="card">
-      <h2>2. 집중 타이머 (25분)</h2>
-      <p>25분 집중 카운트다운과 일시정지·초기화를 지원하는 타이머입니다.</p>
-      <a class="btn" href="./timer.html">앱 실행하기</a>
-    </div>
+  <div class="container">
+    <header class="hero-header">
+      <div class="badge">MERRY &amp; BRIGHT · MY APPS</div>
+      <h1>내가 만든 앱 모음</h1>
+    </header>
+
+    <section class="panel" aria-label="계정 인증">
+      <div class="row-between">
+        <div id="authStatus">인증 상태를 확인하는 중입니다...</div>
+        <div>
+          <button class="btn" id="loginBtn" type="button" style="display:none;">Google로 로그인</button>
+          <button class="btn secondary" id="logoutBtn" type="button" style="display:none;">로그아웃</button>
+        </div>
+      </div>
+      <div class="err" id="errBox"></div>
+    </section>
+
+    <section class="grid" id="appGrid" aria-label="앱 목록">
+      <div class="card" id="todoCard" role="button" tabindex="0" aria-label="오늘 할 일 앱 실행">
+        <h2>1. 오늘 할 일 (To-Do)</h2>
+        <p>박스를 클릭하면 열립니다. Supabase DB에 계정별로 저장되는 할 일 목록입니다.</p>
+      </div>
+
+      <div class="card" id="timerCard" role="button" tabindex="0" aria-label="집중 타이머 앱 실행">
+        <h2>2. 집중 타이머 (25분)</h2>
+        <p>박스를 클릭하면 열립니다. 25분 집중 타이머와 완료 기록을 저장합니다.</p>
+      </div>
+    </section>
   </div>
+
+  <script type="module">
+    import { supabase, navigateSafe } from "./supabase-config.js";
+
+    const authStatus = document.getElementById("authStatus");
+    const loginBtn = document.getElementById("loginBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const appGrid = document.getElementById("appGrid");
+    const errBox = document.getElementById("errBox");
+    const todoCard = document.getElementById("todoCard");
+    const timerCard = document.getElementById("timerCard");
+
+    function showError(msg = "") {
+      errBox.textContent = msg;
+    }
+
+    function bindCardLaunch(cardEl, targetRoute) {
+      cardEl.addEventListener("click", () => navigateSafe(targetRoute));
+      cardEl.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          navigateSafe(targetRoute);
+        }
+      });
+    }
+
+    bindCardLaunch(todoCard, "./todo.html");
+    bindCardLaunch(timerCard, "./timer.html");
+
+    loginBtn.addEventListener("click", async () => {
+      showError("");
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}${window.location.pathname}`,
+        },
+      });
+      if (error) showError(`로그인 오류: ${error.message}`);
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      showError("");
+      const { error } = await supabase.auth.signOut();
+      if (error) showError(`로그아웃 오류: ${error.message}`);
+    });
+
+    function applySessionUI(session) {
+      if (session?.user) {
+        const label = session.user.user_metadata?.full_name || session.user.email || "인증된 사용자";
+        authStatus.textContent = `로그인됨: ${label}`;
+        loginBtn.style.display = "none";
+        logoutBtn.style.display = "inline-block";
+        appGrid.classList.add("active");
+      } else {
+        authStatus.textContent = "Google 계정으로 로그인해야 앱 목록이 열립니다.";
+        loginBtn.style.display = "inline-block";
+        logoutBtn.style.display = "none";
+        appGrid.classList.remove("active");
+      }
+    }
+
+    const { data: { session } } = await supabase.auth.getSession();
+    applySessionUI(session);
+
+    supabase.auth.onAuthStateChange((_event, nextSession) => {
+      applySessionUI(nextSession);
+    });
+  </script>
 </body>
 </html>
