@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>집중 타이머</title>
+  <style>
+    body { font-family: sans-serif; max-width: 480px; margin: 40px auto; padding: 0 20px; text-align: center; }
+    #time { font-size: 4rem; font-weight: bold; margin: 24px 0; }
+    button { padding: 10px 18px; font-size: 1rem; margin: 0 4px; cursor: pointer; }
+    .back { display: block; text-align: left; margin-bottom: 16px; color: #2563eb; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <a class="back" href="./index.html">← 앱 목록으로</a>
+  <h1>25분 집중 타이머</h1>
+  <div id="time">25:00</div>
+  <button onclick="startTimer()">시작</button>
+  <button onclick="pauseTimer()">일시정지</button>
+  <button onclick="resetTimer()">초기화</button>
+
+  <script>
+    let seconds = 25 * 60;
+    let timerId = null;
+    function updateDisplay() {
+      const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+      const s = String(seconds % 60).padStart(2, '0');
+      document.getElementById('time').textContent = `${m}:${s}`;
+    }
+    function startTimer() {
+      if (timerId) return;
+      timerId = setInterval(() => {
+        if (seconds > 0) { seconds--; updateDisplay(); }
+        else { pauseTimer(); alert('25분 집중이 완료되었습니다!'); }
+      }, 1000);
+    }
+    function pauseTimer() { clearInterval(timerId); timerId = null; }
+    function resetTimer() { pauseTimer(); seconds = 25 * 60; updateDisplay(); }
+  </script>
+</body>
+</html>

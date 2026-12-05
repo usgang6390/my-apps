@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오늘 할 일</title>
+  <style>
+    body { font-family: sans-serif; max-width: 480px; margin: 40px auto; padding: 0 20px; }
+    .row { display: flex; gap: 8px; margin-bottom: 16px; }
+    input { flex: 1; padding: 10px; font-size: 1rem; }
+    button { padding: 10px 14px; cursor: pointer; }
+    li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; }
+    .done { text-decoration: line-through; color: #888; }
+    .back { display: inline-block; margin-bottom: 16px; color: #2563eb; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <a class="back" href="./index.html">← 앱 목록으로</a>
+  <h1>오늘 할 일</h1>
+  <div class="row">
+    <input id="todoInput" type="text" placeholder="할 일을 입력하세요" />
+    <button onclick="addTodo()">추가</button>
+  </div>
+  <ul id="todoList"></ul>
+
+  <script>
+    let todos = JSON.parse(localStorage.getItem('my_todos') || '[]');
+    function save() { localStorage.setItem('my_todos', JSON.stringify(todos)); render(); }
+    function addTodo() {
+      const input = document.getElementById('todoInput');
+      if (!input.value.trim()) return;
+      todos.push({ text: input.value.trim(), done: false });
+      input.value = '';
+      save();
+    }
+    function toggle(i) { todos[i].done = !todos[i].done; save(); }
+    function removeTodo(i) { todos.splice(i, 1); save(); }
+    function render() {
+      const ul = document.getElementById('todoList');
+      ul.innerHTML = todos.map((t, i) => `
+        <li>
+          <span class="${t.done ? 'done' : ''}" onclick="toggle(${i})" style="cursor:pointer;">${t.text}</span>
+          <button onclick="removeTodo(${i})">삭제</button>
+        </li>
+      `).join('');
+    }
+    render();
+  </script>
+</body>
+</html>
