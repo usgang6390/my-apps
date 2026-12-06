@@ -247,79 +247,75 @@
     let isPlaying = false;
     let melodyTimer = null;
 
-    // 음계 주파수 정의 (D Major 키 - 따뜻하고 감미로운 신스팝 톤)
+    // 음계 주파수 정의 (D Major 키 - 누락되었던 E5 포함)
     const F = {
       // 베이스 & 화음용
-      D3: 146.83, B2: 123.47, E3: 164.81, A2: 110.00,
-      F#3: 185.00, G3: 196.00, C#4: 277.18,
+      B2: 123.47, A2: 110.00, D3: 146.83, E3: 164.81,
       // 리드 신스 멜로디용
-      D4: 293.66, E4: 329.63, 'F#4': 369.99, G4: 392.00,
-      A4: 440.00, B4: 493.88, 'C#5': 554.37, D5: 587.33,
-      'F#5': 739.99, R: 0
+      'F#4': 369.99, G4: 392.00, A4: 440.00, B4: 493.88,
+      'C#5': 554.37, D5: 587.33, E5: 659.25, 'F#5': 739.99, A5: 880.00
     };
 
-    // 4마디 루프 (D -> Bm -> Em -> A7 진행 위에 흐르는 감성 신스팝 멜로디)
-    // 형식: [리드음, 베이스음, 박자(초)]
+    // 형식: [리드음, 베이스음, 박자(초), 드럼/펄스여부]
     const synthPopCarol = [
-      // 1마디: D Major (밝고 설레는 시작)
-      ['F#5', 'D3', 0.45], ['R', null, 0.15], ['F#5', null, 0.30], ['E5', null, 0.30],
-      ['D5', 'D3', 0.30], ['A4', null, 0.30], ['B4', null, 0.60],
+      // 1마디: D Major
+      ['F#5', 'D3', 0.45, true], [null, null, 0.15, false], ['F#5', null, 0.30, true], ['E5', null, 0.30, false],
+      ['D5', 'D3', 0.30, true], ['A4', null, 0.30, false], ['B4', null, 0.60, true],
 
-      // 2마디: Bm (아련하고 로맨틱한 전환)
-      ['D5', 'B2', 0.45], ['R', null, 0.15], ['D5', null, 0.30], ['C#5', null, 0.30],
-      ['B4', 'B2', 0.30], ['F#4', null, 0.30], ['A4', null, 0.60],
+      // 2마디: Bm
+      ['D5', 'B2', 0.45, true], [null, null, 0.15, false], ['D5', null, 0.30, true], ['C#5', null, 0.30, false],
+      ['B4', 'B2', 0.30, true], ['F#4', null, 0.30, false], ['A4', null, 0.60, true],
 
-      // 3마디: Em (겨울밤의 그리움)
-      ['B4', 'E3', 0.30], ['C#5', null, 0.30], ['D5', null, 0.30], ['E5', null, 0.30],
-      ['D5', 'E3', 0.30], ['B4', null, 0.30], ['G4', null, 0.60],
+      // 3마디: Em
+      ['B4', 'E3', 0.30, true], ['C#5', null, 0.30, false], ['D5', null, 0.30, true], ['E5', null, 0.30, false],
+      ['D5', 'E3', 0.30, true], ['B4', null, 0.30, false], ['G4', null, 0.60, true],
 
-      // 4마디: A7 (다음 마디로 이어지는 여운)
-      ['A4', 'A2', 0.30], ['B4', null, 0.30], ['C#5', null, 0.30], ['E5', null, 0.30],
-      ['D5', 'A2', 0.45], ['C#5', null, 0.30], ['A4', null, 0.45],
+      // 4마디: A7
+      ['A4', 'A2', 0.30, true], ['B4', null, 0.30, false], ['C#5', null, 0.30, true], ['E5', null, 0.30, false],
+      ['D5', 'A2', 0.45, true], ['C#5', null, 0.30, false], ['A4', null, 0.45, true],
 
-      // 5마디: D Major 변주 (후렴구 느낌의 고조)
-      ['A5' in F ? 'A5' : 'F#5', 'D3', 0.30], ['E5', null, 0.30], ['F#5', null, 0.60],
-      ['D5', 'D3', 0.30], ['E5', null, 0.30], ['F#5', null, 0.60],
+      // 5마디: D Major 변주
+      ['A5', 'D3', 0.30, true], ['E5', null, 0.30, false], ['F#5', null, 0.60, true],
+      ['D5', 'D3', 0.30, true], ['E5', null, 0.30, false], ['F#5', null, 0.60, true],
 
       // 6마디: Bm 변주
-      ['E5', 'B2', 0.30], ['D5', null, 0.30], ['B4', null, 0.60],
-      ['A4', 'B2', 0.30], ['B4', null, 0.30], ['D5', null, 0.60],
+      ['E5', 'B2', 0.30, true], ['D5', null, 0.30, false], ['B4', null, 0.60, true],
+      ['A4', 'B2', 0.30, true], ['B4', null, 0.30, false], ['D5', null, 0.60, true],
 
       // 7마디: Em 변주
-      ['G4', 'E3', 0.30], ['A4', null, 0.30], ['B4', null, 0.45], ['D5', null, 0.45],
-      ['C#5', 'E3', 0.30], ['B4', null, 0.60],
+      ['G4', 'E3', 0.30, true], ['A4', null, 0.30, false], ['B4', null, 0.45, true], ['D5', null, 0.45, false],
+      ['C#5', 'E3', 0.30, true], ['B4', null, 0.60, true],
 
       // 8마디: A7 마무리
-      ['A4', 'A2', 0.30], ['B4', null, 0.30], ['C#5', null, 0.45], ['E5', null, 0.45],
-      ['D5', 'A2', 0.90]
+      ['A4', 'A2', 0.30, true], ['B4', null, 0.30, false], ['C#5', null, 0.45, true], ['E5', null, 0.45, false],
+      ['D5', 'A2', 0.90, true]
     ];
 
     // 80년대 리드 신디사이저 소리 생성
     function playLeadSynth(freq, duration) {
-      if (!audioCtx || !freq || freq === 0) return;
+      if (!audioCtx || !freq) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const filter = audioCtx.createBiquadFilter();
       const gain = audioCtx.createGain();
 
-      // 80년대 신스팝 특유의 톱니파(sawtooth) + 부드러운 로우패스 필터
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(freq, now);
 
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(1600, now);
-      filter.frequency.exponentialRampToValueAtTime(600, now + duration * 1.3);
+      filter.frequency.setValueAtTime(1800, now);
+      filter.frequency.exponentialRampToValueAtTime(650, now + duration * 1.3);
 
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.08, now + 0.03); // 부드러운 어택
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration * 1.4);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.09, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 1.35);
 
       osc.connect(filter);
       filter.connect(gain);
       gain.connect(audioCtx.destination);
 
       osc.start(now);
-      osc.stop(now + duration * 1.45);
+      osc.stop(now + duration * 1.4);
     }
 
     // 따뜻한 아날로그 신스 베이스 반주 생성
@@ -330,34 +326,58 @@
       const filter = audioCtx.createBiquadFilter();
       const gain = audioCtx.createGain();
 
-      osc.type = 'triangle'; // 둥글고 따뜻한 베이스
+      osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, now);
 
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(420, now);
+      filter.frequency.setValueAtTime(450, now);
 
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.14, now + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.16, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
 
       osc.connect(filter);
       filter.connect(gain);
       gain.connect(audioCtx.destination);
 
       osc.start(now);
-      osc.stop(now + 1.2);
+      osc.stop(now + 1.15);
+    }
+
+    // 은은한 신스 하이햇/펄스 리듬
+    function playSynthPulse() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1200, now);
+      osc.frequency.exponentialRampToValueAtTime(400, now + 0.04);
+
+      gain.gain.setValueAtTime(0.025, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.05);
     }
 
     let stepIndex = 0;
     function scheduleNextStep() {
       if (!isPlaying) return;
-      const [leadNote, bassNote, dur] = synthPopCarol[stepIndex];
-      
-      if (leadNote && leadNote !== 'R') {
+      const [leadNote, bassNote, dur, pulse] = synthPopCarol[stepIndex];
+
+      if (leadNote && F[leadNote]) {
         playLeadSynth(F[leadNote], dur);
       }
-      if (bassNote) {
+      if (bassNote && F[bassNote]) {
         playSynthBass(F[bassNote]);
+      }
+      if (pulse) {
+        playSynthPulse();
       }
 
       stepIndex = (stepIndex + 1) % synthPopCarol.length;
@@ -365,10 +385,14 @@
     }
 
     const musicBtn = document.getElementById('musicToggle');
-    musicBtn.addEventListener('click', () => {
+    musicBtn.addEventListener('click', async () => {
       if (!isPlaying) {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume();
+        }
         isPlaying = true;
         stepIndex = 0;
         musicBtn.textContent = '⏸️ 캐롤 끄기';
