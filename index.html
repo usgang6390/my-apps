@@ -140,7 +140,7 @@
   </div>
 
   <!-- 캐롤 음악 재생 버튼 -->
-  <button id="musicToggle" class="music-btn">🎵 캐롤 켜기</button>
+  <button id="musicToggle" class="music-btn">🎵 가스펠 캐롤 켜기</button>
 
   <script>
     // 1. 반 고흐 '별이 빛나는 밤' + 크리스마스 눈 내리는 배경 애니메이션 (원래 화면 그대로 유지)
@@ -243,8 +243,9 @@
     animate();
 
     // =========================================================================
-    // 2. 80년대 크리스마스 신스팝 창작 연주 (어쿠스틱/아날로그 악기 모델링)
-    //    - DX7 스타일 일렉트릭 피아노 화음 + 코러스 웜 신스 + 슬레이벨 + 드럼 비트
+    // 2. 아기 예수 탄생 축하 약 3분짜리 오리지널 가스펠 송 (Gospel Engine)
+    //    - 그랜드/일렉트릭 피아노 보이싱, 해먼드 오르간(Hammond B3) 패드 & 스웰,
+    //      풍성한 합창(Choir) 화음 리드, 묵직한 베이스, 가스펠 그루브 드럼 & 벨
     // =========================================================================
     let audioCtx = null;
     let masterGain = null;
@@ -252,15 +253,16 @@
     let isPlaying = false;
     let stepTimer = null;
 
-    // 음계 주파수 테이블 (D Major)
-    const NOTE = {
-      D2: 73.42, B1: 61.74, E2: 82.41, A1: 55.00,
-      D3: 146.83, E3: 164.81, 'F#3': 185.00, G3: 196.00, A3: 220.00, B3: 246.94,
-      'C#4': 277.18, D4: 293.66, E4: 329.63, 'F#4': 369.99, G4: 392.00, A4: 440.00, B4: 493.88,
-      'C#5': 554.37, D5: 587.33, E5: 659.25, 'F#5': 739.99, G5: 783.99, A5: 880.00
+    // G Major / E Minor 중심의 따뜻하고 경배적인 가스펠 음계 주파수
+    const N = {
+      E1: 41.20, G1: 49.00, A1: 55.00, B1: 61.74, C2: 65.41, D2: 73.42, E2: 82.41,
+      G2: 98.00, A2: 110.00, B2: 123.47, C3: 130.81, D3: 146.83, E3: 164.81,
+      'F#3': 185.00, G3: 196.00, A3: 220.00, B3: 246.94,
+      C4: 261.63, 'C#4': 277.18, D4: 293.66, 'D#4': 311.13, E4: 329.63,
+      'F#4': 369.99, G4: 392.00, A4: 440.00, B4: 493.88,
+      C5: 523.25, 'C#5': 554.37, D5: 587.33, E5: 659.25, 'F#5': 739.99, G5: 783.99, A5: 880.00
     };
 
-    // 슬레이벨(썰매방울) 및 스네어용 화이트 노이즈 버퍼 생성
     function createNoiseBuffer(ctx) {
       const bufferSize = ctx.sampleRate * 1.5;
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
@@ -271,332 +273,119 @@
       return buffer;
     }
 
-    // [악기 1] 80년대 DX7 스타일 따뜻한 일렉트릭 피아노 (화음 반주)
-    function playElectricPiano(chordNotes, duration) {
-      if (!audioCtx || !chordNotes) return;
+    // [악기 1] 가스펠 그랜드 피아노 (풍성한 9th/13th 화음과 자연스러운 감쇠)
+    function playGospelPiano(notesArr, duration, velocity = 1.0) {
+      if (!audioCtx || !notesArr) return;
       const now = audioCtx.currentTime;
 
-      chordNotes.forEach((noteName, idx) => {
-        const freq = NOTE[noteName];
+      notesArr.forEach((noteName, i) => {
+        const freq = N[noteName];
         if (!freq) return;
 
-        // 아르페지오처럼 아주 미세한 시간차를 두어 실제 건반 누르는 느낌 연출
-        const start = now + idx * 0.015;
-
-        // 기본음 (따뜻한 사인파) + 벨 배음 (FM 변조 느낌의 2배음)
-        const carrier = audioCtx.createOscillator();
-        const overtone = audioCtx.createOscillator();
-        const overtoneGain = audioCtx.createGain();
-        const env = audioCtx.createGain();
-
-        carrier.type = 'sine';
-        carrier.frequency.setValueAtTime(freq, start);
-
-        overtone.type = 'sine';
-        overtone.frequency.setValueAtTime(freq * 2, start); // 옥타브 위 맑은 울림
-        overtoneGain.gain.setValueAtTime(0.035, start);
-        overtoneGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
-
-        env.gain.setValueAtTime(0.0001, start);
-        env.gain.linearRampToValueAtTime(0.075, start + 0.02);
-        env.gain.exponentialRampToValueAtTime(0.025, start + duration * 0.6);
-        env.gain.exponentialRampToValueAtTime(0.0001, start + duration + 0.3);
-
-        overtone.connect(overtoneGain);
-        overtoneGain.connect(env);
-        carrier.connect(env);
-        env.connect(masterGain);
-
-        carrier.start(start);
-        overtone.start(start);
-        carrier.stop(start + duration + 0.35);
-        overtone.stop(start + duration + 0.35);
-      });
-    }
-
-    // [악기 2] 듀얼 디튠(Chorus) 아날로그 리드 신스 (기계음 없는 부드럽고 풍성한 주선율)
-    function playWarmLead(noteName, duration) {
-      const freq = NOTE[noteName];
-      if (!audioCtx || !freq) return;
-      const now = audioCtx.currentTime;
-
-      // 2개의 오실레이터를 미세하게 어긋나게(Detune) 겹쳐 풍성한 코러스 사운드 생성
-      const osc1 = audioCtx.createOscillator();
-      const osc2 = audioCtx.createOscillator();
-      const filter = audioCtx.createBiquadFilter();
-      const env = audioCtx.createGain();
-
-      // 미세한 비브라토(LFO) 추가로 사람 손으로 연주하는 감성 부여
-      const vibrato = audioCtx.createOscillator();
-      const vibratoGain = audioCtx.createGain();
-      vibrato.frequency.setValueAtTime(5.2, now); // 5.2Hz 자연스러운 떨림
-      vibratoGain.gain.setValueAtTime(0, now);
-      vibratoGain.gain.linearRampToValueAtTime(3.5, now + 0.18); // 음 끝에서 살짝 떨림
-      vibrato.connect(vibratoGain);
-      vibratoGain.connect(osc1.frequency);
-      vibratoGain.connect(osc2.frequency);
-
-      osc1.type = 'triangle';
-      osc2.type = 'sawtooth';
-      osc1.frequency.setValueAtTime(freq, now);
-      osc2.frequency.setValueAtTime(freq, now);
-      osc1.detune.setValueAtTime(-6, now); // -6 cents
-      osc2.detune.setValueAtTime(+6, now); // +6 cents
-
-      // 날카로운 고주파를 부드럽게 깎아내는 로우패스 필터
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(1350, now);
-      filter.Q.setValueAtTime(1.2, now);
-      filter.frequency.exponentialRampToValueAtTime(750, now + duration + 0.15);
-
-      env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(0.14, now + 0.045); // 부드러운 어택
-      env.gain.setValueAtTime(0.11, now + duration * 0.75);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.22);
-
-      osc1.connect(filter);
-      osc2.connect(filter);
-      filter.connect(env);
-      env.connect(masterGain);
-
-      vibrato.start(now);
-      osc1.start(now);
-      osc2.start(now);
-
-      const stopTime = now + duration + 0.25;
-      vibrato.stop(stopTime);
-      osc1.stop(stopTime);
-      osc2.stop(stopTime);
-    }
-
-    // [악기 3] 둥글고 묵직한 신스/핑거 베이스
-    function playGrooveBass(noteName, duration) {
-      const freq = NOTE[noteName];
-      if (!audioCtx || !freq) return;
-      const now = audioCtx.currentTime;
-
-      const osc = audioCtx.createOscillator();
-      const filter = audioCtx.createBiquadFilter();
-      const env = audioCtx.createGain();
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(340, now);
-
-      env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(0.24, now + 0.025);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.15);
-
-      osc.connect(filter);
-      filter.connect(env);
-      env.connect(masterGain);
-
-      osc.start(now);
-      osc.stop(now + duration + 0.2);
-    }
-
-    // [악기 4] 크리스마스 썰매방울(Sleigh Bells) & 80년대 리듬(Kick/Snare)
-    function playPercussion(type) {
-      if (!audioCtx || !noiseBuffer) return;
-      const now = audioCtx.currentTime;
-
-      if (type === 'kick' || type === 'kickBell') {
-        // 부드러운 80s 킥 드럼
-        const osc = audioCtx.createOscillator();
-        const env = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(115, now);
-        osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
-
-        env.gain.setValueAtTime(0.28, now);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-
-        osc.connect(env);
-        env.connect(masterGain);
-        osc.start(now);
-        osc.stop(now + 0.18);
-      }
-
-      if (type === 'snareBell') {
-        // 80년대 게이트 리버브 느낌의 부드러운 스네어
-        const noise = audioCtx.createBufferSource();
-        noise.buffer = noiseBuffer;
+        // 피아니스트가 코드를 살짝 굴려 치는 듯한 미세 시차
+        const start = now + i * 0.014;
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
         const filter = audioCtx.createBiquadFilter();
         const env = audioCtx.createGain();
 
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(1100, now);
-        filter.Q.setValueAtTime(0.8, now);
+        osc1.type = 'triangle';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, start);
+        osc2.frequency.setValueAtTime(freq * 2, start); // 배음
 
-        env.gain.setValueAtTime(0.09, now);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2200 * velocity + 600, start);
+        filter.frequency.exponentialRampToValueAtTime(520, start + duration + 0.25);
 
-        noise.connect(filter);
+        const peak = 0.068 * velocity;
+        env.gain.setValueAtTime(0.0001, start);
+        env.gain.linearRampToValueAtTime(peak, start + 0.015);
+        env.gain.exponentialRampToValueAtTime(peak * 0.35, start + duration * 0.55);
+        env.gain.exponentialRampToValueAtTime(0.0001, start + duration + 0.35);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
         filter.connect(env);
         env.connect(masterGain);
-        noise.start(now);
-        noise.stop(now + 0.2);
-      }
 
-      // 모든 박자에 찰랑거리는 썰매방울(Sleigh Bells) 소리 추가
-      if (type === 'bell' || type === 'kickBell' || type === 'snareBell') {
-        const bellNoise = audioCtx.createBufferSource();
-        bellNoise.buffer = noiseBuffer;
-        const hpFilter = audioCtx.createBiquadFilter();
+        osc1.start(start);
+        osc2.start(start);
+        osc1.stop(start + duration + 0.4);
+        osc2.stop(start + duration + 0.4);
+      });
+    }
+
+    // [악기 2] 해먼드 B3 오르간 패드 (가스펠 특유의 따뜻하고 신성한 지속음)
+    function playHammondPad(notesArr, duration, intensity = 0.7) {
+      if (!audioCtx || !notesArr || intensity <= 0.05) return;
+      const now = audioCtx.currentTime;
+      const totalDur = Math.max(duration, 0.4);
+
+      notesArr.forEach((noteName, idx) => {
+        const freq = N[noteName];
+        if (!freq) return;
+
+        // 드로우바(8', 4', 2-2/3' 느낌의 배음) 조합
+        const ratios = [1, 2];
+        ratios.forEach((r, rIdx) => {
+          const osc = audioCtx.createOscillator();
+          const env = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq * r, now);
+          if (rIdx === 1) osc.detune.setValueAtTime(4, now);
+
+          const gainVal = (rIdx === 0 ? 0.032 : 0.012) * intensity * (idx === 0 ? 1.15 : 0.85);
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(gainVal, now + Math.min(0.18, totalDur * 0.35));
+          env.gain.setValueAtTime(gainVal * 0.85, now + totalDur * 0.75);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + totalDur + 0.15);
+
+          osc.connect(env);
+          env.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + totalDur + 0.2);
+        });
+      });
+    }
+
+    // [악기 3] 가스펠 합창/솔로 리드 보이스 (따뜻한 비브라토와 화음 겹침)
+    function playGospelLead(noteName, duration, addHarmony = false, energy = 1.0) {
+      const freq = N[noteName];
+      if (!audioCtx || !freq) return;
+      const now = audioCtx.currentTime;
+      const voices = addHarmony ? [1, 1.2599] : [1]; // 장3도 화음 추가 가능
+
+      voices.forEach((mult, vIdx) => {
+        const targetFreq = freq * mult;
+        const oscA = audioCtx.createOscillator();
+        const oscB = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
         const env = audioCtx.createGain();
 
-        hpFilter.type = 'highpass';
-        hpFilter.frequency.setValueAtTime(6500, now); // 방울의 맑은 고음역대만 통과
+        // 자연스러운 비브라토
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        lfo.frequency.setValueAtTime(5.0, now);
+        lfoGain.gain.setValueAtTime(0, now);
+        lfoGain.gain.linearRampToValueAtTime(3.2, now + Math.min(0.25, duration * 0.5));
+        lfo.connect(lfoGain);
+        lfoGain.connect(oscA.frequency);
+        lfoGain.connect(oscB.frequency);
 
-        const peak = (type === 'snareBell') ? 0.045 : 0.028;
+        oscA.type = 'triangle';
+        oscB.type = 'sawtooth';
+        oscA.frequency.setValueAtTime(targetFreq, now);
+        oscB.frequency.setValueAtTime(targetFreq, now);
+        oscA.detune.setValueAtTime(-5, now);
+        oscB.detune.setValueAtTime(+5, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1500 + energy * 500, now);
+        filter.frequency.exponentialRampToValueAtTime(750, now + duration + 0.15);
+
+        const vol = (vIdx === 0 ? 0.115 : 0.065) * Math.min(1.25, 0.75 + energy * 0.45);
         env.gain.setValueAtTime(0.0001, now);
-        env.gain.linearRampToValueAtTime(peak, now + 0.015);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
-
-        bellNoise.connect(hpFilter);
-        hpFilter.connect(env);
-        env.connect(masterGain);
-        bellNoise.start(now);
-        bellNoise.stop(now + 0.16);
-      }
-    }
-
-    // =========================================================================
-    // 3. 오리지널 창작 80s 크리스마스 신스팝 악보 (16비트 스텝 시퀀서, BPM 108)
-    //    코드 진행: Dmaj7 -> Bm7 -> Em7 -> A7sus4 (감미롭고 아련한 겨울밤 분위기)
-    // =========================================================================
-    const STEP_TIME = 0.275; // 8분음표 기준 약 109 BPM (Last Christmas와 유사한 미디엄 템포)
-
-    // 각 스텝: { lead: [음, 길이(스텝)], chord: [화음배열, 길이], bass: [음, 길이], perc: 타악기 }
-    const songPattern = [
-      // --- 1마디: Dmaj7 (설레고 따뜻한 겨울밤의 시작) ---
-      { lead: ['F#5', 3], chord: [['D4', 'F#4', 'A4', 'C#5'], 4], bass: ['D2', 3], perc: 'kickBell' },
-      { perc: 'bell' },
-      { perc: 'snareBell' },
-      { lead: ['E5', 1], bass: ['D2', 1], perc: 'bell' },
-      { lead: ['F#5', 2], chord: [['D4', 'F#4', 'A4', 'C#5'], 4], bass: ['A1', 2], perc: 'kickBell' },
-      { perc: 'bell' },
-      { lead: ['D5', 2], perc: 'snareBell' },
-      { perc: 'bell' },
-
-      // --- 2마디: Bm7 (아련하고 로맨틱한 그리움) ---
-      { lead: ['D5', 3], chord: [['B3', 'D4', 'F#4', 'A4'], 4], bass: ['B1', 3], perc: 'kickBell' },
-      { perc: 'bell' },
-      { perc: 'snareBell' },
-      { lead: ['C#5', 1], bass: ['B1', 1], perc: 'bell' },
-      { lead: ['D5', 2], chord: [['B3', 'D4', 'F#4', 'A4'], 4], bass: ['F#3', 2], perc: 'kickBell' },
-      { perc: 'bell' },
-      { lead: ['A4', 2], perc: 'snareBell' },
-      { perc: 'bell' },
-
-      // --- 3마디: Em7 (눈 내리는 거리의 감성) ---
-      { lead: ['B4', 2], chord: [['E4', 'G4', 'B4', 'D5'], 4], bass: ['E2', 3], perc: 'kickBell' },
-      { perc: 'bell' },
-      { lead: ['C#5', 2], perc: 'snareBell' },
-      { bass: ['E2', 1], perc: 'bell' },
-      { lead: ['D5', 2], chord: [['E4', 'G4', 'B4', 'D5'], 4], bass: ['B1', 2], perc: 'kickBell' },
-      { perc: 'bell' },
-      { lead: ['B4', 1], perc: 'snareBell' },
-      { lead: ['G4', 1], perc: 'bell' },
-
-      // --- 4마디: A7sus4 -> A7 (부드럽게 감싸주는 해결) ---
-      { lead: ['A4', 3], chord: [['E4', 'G4', 'A4', 'D5'], 4], bass: ['A1', 3], perc: 'kickBell' },
-      { perc: 'bell' },
-      { perc: 'snareBell' },
-      { lead: ['B4', 1], bass: ['A1', 1], perc: 'bell' },
-      { lead: ['C#5', 2], chord: [['E4', 'G4', 'A4', 'C#5'], 4], bass: ['E2', 2], perc: 'kickBell' },
-      { perc: 'bell' },
-      { lead: ['E5', 2], perc: 'snareBell' },
-      { perc: 'bell' },
-
-      // --- 5마디: Dmaj7 변주 (후렴처럼 벅차오르는 멜로디) ---
-      { lead: ['A5', 2], chord: [['D4', 'F#4', 'A4', 'C#5'], 4], bass: ['D2', 3], perc: 'kickBell' },
-      { perc: 'bell' },
-      { lead: ['F#5', 2], perc: 'snareBell' },
-      { bass: ['D2', 1], perc: 'bell' },
-      { lead: ['E5', 2], chord: [['D4', 'F#4', 'A4', 'C#5'], 4], bass: ['A1', 2], perc: 'kickBell' },
-      { perc: 'bell' },
-      { lead: ['D5', 2], perc: 'snareBell' },
-      { perc: 'bell' },
-
-      // --- 6마디: Bm7 변주 ---
-      { lead: ['F#5', 2], chord: [['B3', 'D4', 'F#4', 'A4'], 4], bass: ['B1', 3], perc: 'kickBell' },
-      { perc: 'bell' },
-      { lead: ['D5', 2], perc: 'snareBell' },
-      { bass: ['B1', 1], perc: 'bell' },
-      { lead: ['B4', 2], chord: [['B3', 'D4', 'F#4', 'A4'], 4], bass: ['F#3', 2], perc: 'kickBell' },
-      { perc: 'bell' },
-      { lead: ['D5', 2], perc: 'snareBell' },
-      { perc: 'bell' },
-
-      // --- 7마디: Em7 변주 ---
-      { lead: ['E5', 3], chord: [['E4', 'G4', 'B4', 'D5'], 4], bass: ['E2', 3], perc: 'kickBell' },
-      { perc: 'bell' },
-      { perc: 'snareBell' },
-      { lead: ['D5', 1], bass: ['E2', 1], perc: 'bell' },
-      { lead: ['C#5', 2], chord: [['E4', 'G4', 'B4', 'D5'], 4], bass: ['B1', 2], perc: 'kickBell' },
-      { perc: 'bell' },
-      { lead: ['B4', 2], perc: 'snareBell' },
-      { perc: 'bell' },
-
-      // --- 8마디: A7sus4 -> Dmaj7 로 이어지는 여운 ---
-      { lead: ['A4', 2], chord: [['E4', 'G4', 'A4', 'D5'], 4], bass: ['A1', 3], perc: 'kickBell' },
-      { perc: 'bell' },
-      { lead: ['B4', 2], perc: 'snareBell' },
-      { bass: ['A1', 1], perc: 'bell' },
-      { lead: ['D5', 4], chord: [['E4', 'G4', 'A4', 'C#5'], 4], bass: ['E2', 4], perc: 'kickBell' },
-      { perc: 'bell' },
-      { perc: 'snareBell' },
-      { perc: 'bell' }
-    ];
-
-    let currentStep = 0;
-    function playStep() {
-      if (!isPlaying) return;
-
-      const step = songPattern[currentStep];
-      if (step.lead) {
-        playWarmLead(step.lead[0], step.lead[1] * STEP_TIME);
-      }
-      if (step.chord) {
-        playElectricPiano(step.chord[0], step.chord[1] * STEP_TIME);
-      }
-      if (step.bass) {
-        playGrooveBass(step.bass[0], step.bass[1] * STEP_TIME);
-      }
-      if (step.perc) {
-        playPercussion(step.perc);
-      }
-
-      currentStep = (currentStep + 1) % songPattern.length;
-      stepTimer = setTimeout(playStep, STEP_TIME * 1000);
-    }
-
-    const musicBtn = document.getElementById('musicToggle');
-    musicBtn.addEventListener('click', async () => {
-      if (!isPlaying) {
-        if (!audioCtx) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          masterGain = audioCtx.createGain();
-          masterGain.gain.setValueAtTime(0.85, audioCtx.currentTime);
-          masterGain.connect(audioCtx.destination);
-          noiseBuffer = createNoiseBuffer(audioCtx);
-        }
-        if (audioCtx.state === 'suspended') {
-          await audioCtx.resume();
-        }
-        isPlaying = true;
-        currentStep = 0;
-        musicBtn.textContent = '⏸️ 캐롤 끄기';
-        playStep();
-      } else {
-        isPlaying = false;
-        clearTimeout(stepTimer);
-        musicBtn.textContent = '🎵 캐롤 켜기';
-      }
-    });
-  </script>
-</body>
-</html>
+        env.gain.linearRampToValueAtTime(vol, now + 0.035);
+        env.gain.setValueAtTime(vol * 0.85, now + duration * 0.7);
+        env.gain.exponentialRampToValueAtTime(0.0
