@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뽐뿌 - 별이 빛나는 크리스마스 밤</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#f4ecd0;min-height:100vh;background:#0b1535}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 14px 120px}
+header{display:flex;align-items:center;gap:18px;padding:22px 0 12px;flex-wrap:wrap}
+.logo{font-size:34px;font-weight:900;color:#ffd75e;text-shadow:0 0 14px #ffb000,0 2px 0 #7a4a00;letter-spacing:-1px}
+.logo small{font-size:14px;color:#cfe3ff;text-shadow:none;margin-left:8px}
+.search{flex:1;min-width:200px;display:flex}
+.search input{flex:1;padding:10px 14px;border:1px solid #6d86c9;border-right:0;border-radius:20px 0 0 20px;background:rgba(10,20,55,.7);color:#fff;outline:0}
+.search button{padding:0 18px;border:1px solid #ffd75e;border-radius:0 20px 20px 0;background:#e0a919;color:#2a1a00;font-weight:700;cursor:pointer}
+nav{display:flex;gap:4px;flex-wrap:wrap;background:rgba(10,22,60,.72);border:1px solid #3d57a0;border-radius:10px;padding:6px;backdrop-filter:blur(4px)}
+nav a{color:#e8efff;text-decoration:none;padding:8px 14px;border-radius:6px;font-size:14px}
+nav a:hover,nav a.on{background:#c8352f;color:#fff}
+.banner{margin:22px 0;padding:34px 24px;text-align:center;border-radius:14px;background:rgba(8,16,48,.55);border:1px solid rgba(255,215,94,.4);backdrop-filter:blur(3px)}
+.banner h1{font-size:30px;color:#ffe48a;text-shadow:0 0 18px rgba(255,200,60,.7)}
+.banner p{margin-top:8px;color:#cfe0ff}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.box{background:rgba(9,18,52,.74);border:1px solid #3a549c;border-radius:12px;padding:14px 16px;backdrop-filter:blur(4px)}
+.box h2{font-size:16px;color:#ffd75e;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #4a64ac}
+.box li{list-style:none;padding:8px 2px;border-bottom:1px solid rgba(120,150,220,.2);font-size:14px;display:flex;justify-content:space-between;gap:10px}
+.box li:last-child{border:0}
+.box li span{color:#9fb4e6;font-size:12px;white-space:nowrap}
+.tag{color:#ff8f87;font-weight:700;margin-right:6px}
+footer{text-align:center;margin-top:26px;font-size:12px;color:#9fb4e6}
+#music{position:fixed;right:16px;bottom:16px;z-index:5;padding:11px 18px;border-radius:26px;border:1px solid #ffd75e;background:rgba(12,22,60,.88);color:#ffe48a;font-size:14px;cursor:pointer;box-shadow:0 0 16px rgba(255,200,60,.4)}
+#hint{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);z-index:5;background:rgba(0,0,0,.65);padding:8px 16px;border-radius:18px;font-size:13px;transition:opacity .8s}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="wrap">
+  <header>
+    <div class="logo">뽐뿌 <small>🎄 Merry Christmas</small></div>
+    <form class="search" onsubmit="return false"><input placeholder="검색어를 입력하세요"><button>검색</button></form>
+  </header>
+  <nav>
+    <a class="on" href="#">홈</a><a href="#">뽐뿌게시판</a><a href="#">해외뽐뿌</a><a href="#">알리뽐뿌</a><a href="#">쇼핑뽐뿌</a><a href="#">포럼</a><a href="#">이벤트</a><a href="#">장터</a>
+  </nav>
+  <section class="banner">
+    <h1>✨ 별이 빛나는 크리스마스 밤 ✨</h1>
+    <p>따뜻한 캐롤과 함께, 올 겨울 알뜰 쇼핑을 즐겨보세요</p>
+  </section>
+  <div class="grid">
+    <div class="box">
+      <h2>🔥 오늘의 핫딜</h2>
+      <ul>
+        <li><div><span class="tag">[쇼핑]</span>크리스마스 LED 트리 장식 세트 (무료배송)</div><span>12분 전</span></li>
+        <li><div><span class="tag">[디지털]</span>무선 이어폰 연말 특가</div><span>28분 전</span></li>
+        <li><div><span class="tag">[식품]</span>쿠키·케이크 홈파티 기획전</div><span>45분 전</span></li>
+        <li><div><span class="tag">[해외]</span>겨울 패딩 블랙프라이데이 이월 할인</div><span>1시간 전</span></li>
+        <li><div><span class="tag">[생활]</span>온수매트 / 전기장판 최저가</div><span>2시간 전</span></li>
+        <li><div><span class="tag">[상품권]</span>문화상품권 충전 이벤트</div><span>3시간 전</span></li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2>📌 인기 게시글</h2>
+      <ul>
+        <li>연말 카드 혜택 총정리</li>
+        <li>선물 추천 받습니다 🎁</li>
+        <li>올해 가장 잘 산 물건</li>
+        <li>눈 오는 날 득템 후기</li>
+        <li>새해 목표 가계부 쓰기</li>
+      </ul>
+    </div>
+  </div>
+  <footer>※ 크리스마스 테마 데모 페이지입니다. 게시글 내용은 예시입니다.</footer>
+</div>
+<div id="hint">🎵 화면을 클릭하면 크리스마스 캐롤이 시작됩니다</div>
+<button id="music">🔇 캐롤 켜기</button>
+
+<script>
+/* ================= 배경: 별이 빛나는 밤 ================= */
+const cv=document.getElementById('bg'),cx=cv.getContext('2d');
+let W,H,sky,fg,stars=[],snow=[];
+function rnd(a,b){return a+Math.random()*(b-a)}
+function build(){
+  W=cv.width=innerWidth;H=cv.height=innerHeight;
+  // 하늘: 소용돌이 붓터치
+  sky=document.createElement('canvas');sky.width=W;sky.height=H;
+  const s=sky.getContext('2d');
+  let g=s.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a1238');g.addColorStop(.6,'#1c3a7a');g.addColorStop(1,'#2b5aa0');
+  s.fillStyle=g;s.fillRect(0,0,W,H);
+  const swirls=[[.34,.28,.32],[.72,.2,.2]];
+  const blues=['#0f1a4a','#1b2f78','#2a4c9a','#3c6cba','#5d8fd0','#8fb4e0'];
+  s.lineCap='round';
+  const n=Math.floor(W*H/110);
+  for(let i=0;i<n;i++){
+    let x=rnd(0,W),y=rnd(0,H*.85),ang;
+    s.beginPath();s.moveTo(x,y);
+    const lw=rnd(3,7);s.lineWidth=lw;
+    let col=blues[Math.floor(Math.random()*blues.length)];
+    for(let k=0;k<14;k++){
+      let wsum=0,a=Math.sin(x*.006+Math.sin(y*.008)*2)*.9;
+      for(const [sx,sy,sr] of swirls){
+        const dx=x-sx*W,dy=y-sy*H,d=Math.hypot(dx,dy),r=sr*H;
+        const w=Math.exp(-d/r);
+        a=a*(1-w)+(Math.atan2(dy,dx)+Math.PI/2+Math.sin(d*.03)*.4)*w;
+        wsum+=w;
+      }
+      x+=Math.cos(a)*5;y+=Math.sin(a)*5;s.lineTo(x,y);
+    }
+    s.strokeStyle=col;s.globalAlpha=.55;s.stroke();
+  }
+  s.globalAlpha=1;
+  // 전경: 사이프러스, 언덕, 마을, 트리
+  fg=document.createElement('canvas');fg.width=W;fg.height=H;
+  const f=fg.getContext('2d');
+  // 먼 언덕
+  f.fillStyle='#1a2a5a';f.beginPath();f.moveTo(0,H*.8);
+  for(let x=0;x<=W;x+=20)f.lineTo(x,H*.78-Math.sin(x*.004)*H*.05-Math.sin(x*.011)*H*.02);
+  f.lineTo(W,H);f.lineTo(0,H);f.fill();
+  // 마을
+  const by=H*.86;
+  for(let x=W*.28;x<W*.85;x+=rnd(34,60)){
+    const w=rnd(28,44),h=rnd(22,40);
+    f.fillStyle='#0d1536';f.fillRect(x,by-h,w,h);
+    f.beginPath();f.moveTo(x-3,by-h);f.lineTo(x+w/2,by-h-14);f.lineTo(x+w+3,by-h);f.fill();
+    f.fillStyle='#ffcf4a';
+    if(Math.random()>.2)f.fillRect(x+6,by-h+8,6,8);
+    if(Math.random()>.4)f.fillRect(x+w-12,by-h+8,6,8);
+  }
+  // 교회 첨탑
+  const cxp=W*.56;f.fillStyle='#0b1230';f.fillRect(cxp,by-90,22,90);
+  f.beginPath();f.moveTo(cxp-3,by-90);f.lineTo(cxp+11,by-150);f.lineTo(cxp+25,by-90);f.fill();
+  f.fillStyle='#ffcf4a';f.fillRect(cxp+8,by-70,6,12);
+  f.fillStyle='#0b1230';f.fillRect(0,by,W,H-by);
+  // 사이프러스 (불꽃 모양)
+  const tx=W*.14,tb=H;
+  f.fillStyle='#050b1c';f.beginPath();f.moveTo(tx,tb);
+  for(let i=0;i<=40;i++){const t=i/40,y=tb-t*H*.82;f.lineTo(tx-(Math.sin(t*Math.PI)*.9+.15)*H*.07*(1-t*.3)+Math.sin(t*14)*6,y)}
+  for(let i=40;i>=0;i--){const t=i/40,y=tb-t*H*.82;f.lineTo(tx+(Math.sin(t*Math.PI)*.9+.15)*H*.07*(1-t*.3)+Math.cos(t*13)*6,y)}
+  f.fill();
+  f.strokeStyle='#14305a';f.lineWidth=2;
+  for(let i=0;i<60;i++){const y=rnd(tb-H*.8,tb),xx=tx+rnd(-H*.05,H*.05);f.beginPath();f.moveTo(xx,y);f.quadraticCurveTo(xx+rnd(-10,10),y-18,xx+rnd(-12,12),y-34);f.stroke()}
+  // 별/눈
+  stars=[[.2,.16,34],[.34,.1,40],[.46,.26,30],[.56,.12,46],[.64,.3,28],[.78,.14,36],[.88,.34,30],[.1,.38,26],[.4,.45,24],[.7,.5,22],[.28,.32,28]].map(a=>({x:a[0]*W,y:a[1]*H,r:a[2]*Math.min(1,W/1000+.3),p:rnd(0,6)}));
+  snow=Array.from({length:Math.floor(W/8)},()=>({x:rnd(0,W),y:rnd(0,H),r:rnd(1,3),v:rnd(.4,1.4),d:rnd(0,6)}));
+}
+function star(x,y,r,t,p){
+  const pul=.75+.25*Math.sin(t*1.6+p);
+  let g=cx.createRadialGradient(x,y,0,x,y,r*2.4);
+  g.addColorStop(0,'rgba(255,245,170,'+.95*pul+')');g.addColorStop(.25,'rgba(255,215,80,'+.55*pul+')');g.addColorStop(1,'rgba(255,200,60,0)');
+  cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r*2.4,0,7);cx.fill();
+  cx.strokeStyle='rgba(255,230,120,'+.5*pul+')';cx.lineWidth=2;
+  for(let k=1;k<=3;k++){cx.beginPath();cx.arc(x,y,r*(.55+k*.4)+Math.sin(t+p+k)*2,0,7);cx.stroke()}
+  cx.fillStyle='#fffbd0';cx.beginPath();cx.arc(x,y,r*.22,0,7);cx.fill();
+}
+function tree(x,y,s,t){
+  cx.fillStyle='#08301f';
+  for(let i=0;i<4;i++){const w=(4-i)*14*s+14*s,yy=y-i*26*s;cx.beginPath();cx.moveTo(x-w/2,yy);cx.lineTo(x,yy-40*s);cx.lineTo(x+w/2,yy);cx.fill()}
+  cx.fillStyle='#4a2a10';cx.fillRect(x-5*s,y,10*s,14*s);
+  const cols=['#ff4d4d','#ffd75e','#5ec8ff','#8aff7a'];
+  for(let i=0;i<22;i++){
+    const row=i%4,a=i*2.4,w=(4-row)*10*s;
+    const lx=x+Math.sin(a)*w*.8,ly=y-row*26*s-8*s-(i%3)*8*s;
+    const on=Math.sin(t*3+i)>-.2;
+    cx.fillStyle=on?cols[i%4]:'#333';cx.shadowColor=cols[i%4];cx.shadowBlur=on?10:0;
+    cx.beginPath();cx.arc(lx,ly,3*s,0,7);cx.fill();
+  }
+  cx.shadowBlur=0;
+  star(x,y-4*26*s-34*s,12*s,t,1);
+}
+function draw(ms){
+  const t=ms/1000;
+  cx.drawImage(sky,0,0);
+  // 초승달
+  const mx=W*.9,my=H*.14,mr=Math.min(W,H)*.05;
+  let g=cx.createRadialGradient(mx,my,mr*.5,mx,my,mr*3);g.addColorStop(0,'rgba(255,190,70,.6)');g.addColorStop(1,'rgba(255,190,70,0)');
+  cx.fillStyle=g;cx.beginPath();cx.arc(mx,my,mr*3,0,7);cx.fill();
+  cx.fillStyle='#ffc94a';cx.beginPath();cx.arc(mx,my,mr,0,7);cx.fill();
+  cx.fillStyle='#16306e';cx.beginPath();cx.arc(mx-mr*.4,my-mr*.1,mr*.9,0,7);cx.fill();
+  stars.forEach(s=>star(s.x,s.y,s.r,t,s.p));
+  cx.drawImage(fg,0,0);
+  tree(W*.9,H-30,Math.max(.6,Math.min(1,W/1200)),t);
+  // 눈
+  cx.fillStyle='rgba(255,255,255,.85)';
+  snow.forEach(p=>{p.y+=p.v;p.x+=Math.sin(t+p.d)*.4;if(p.y>H){p.y=-5;p.x=rnd(0,W)}cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()});
+  requestAnimationFrame(draw);
+}
+addEventListener('resize',build);build();requestAnimationFrame(draw);
+
+/* ================= 음악: 직접 작곡한 캐롤풍 오르골 왈츠 (3/4, 시 단조→레 장조) ================= */
+let ac,master,playing=false,timer,nextT=0;
+const BEAT=60/74,BAR=BEAT*3;
+const chords=[[47,54,62],[43,50,59],[50,57,62],[45,52,61],[47,54,62],[43,50,59],[45,52,61],[50,57,62]];
+const mel=[
+ [[66,1],[71,1],[74,1]],[[73,2],[71,1]],[[69,1],[74,1],[73,1]],[[71,2],[69,1]],
+ [[66,1],[71,1],[74,1]],[[79,2],[78,1]],[[76,1],[73,1],[69,1]],[[74,3]]];
+const mf=m=>440*Math.pow(2,(m-69)/12);
+function note(m,t,d,v,type){
+  const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'triangle';o.frequency.value=mf(m);o2.type='sine';o2.frequency.value=mf(m)*2;
+  const g2=ac.createGain();g2.gain.value=.25;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g);o2.connect(g2);g2.connect(g);g.connect(master);
+  o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05);
+}
+function pad(ms,t){
+  ms.forEach(m=>{
+    const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=mf(m+12);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.025,t+.5);g.gain.linearRampToValueAtTime(0,t+BAR+.4);
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+BAR+.5);
+  });
+}
+function bar(i,t){
+  const c=chords[i%8];
+  note(c[0],t,BEAT*2.4,.16);
+  note(c[1],t+BEAT,BEAT*1.6,.07);
+  note(c[2],t+BEAT*2,BEAT*1.6,.07);
+  pad(c,t);
+  let off=0;
+  mel[i%8].forEach(([m,b])=>{note(m,t+off*BEAT,b*BEAT*1.8,.15);off+=b});
+  // 종소리 반짝임
+  if(i%4===3)[0,.5,1].forEach(k=>note(88+k*2,t+BAR-BEAT*(1.5-k*.5),.9,.025,'sine'));
+}
+let barIdx=0;
+function sched(){
+  while(nextT<ac.currentTime+.8){bar(barIdx++,nextT);nextT+=BAR}
+}
+function startMusic(){
+  if(!ac){
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    master=ac.createGain();master.gain.value=.8;
+    const dl=ac.createDelay(),fb=ac.createGain(),wet=ac.createGain();
+    dl.delayTime.value=.32;fb.gain.value=.38;wet.gain.value=.35;
+    master.connect(ac.destination);master.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(ac.destination);
+  }
+  ac.resume();nextT=ac.currentTime+.1;barIdx=0;
+  timer=setInterval(sched,200);sched();playing=true;
+  btn.textContent='🔊 캐롤 끄기';hint.style.opacity=0;
+}
+function stopMusic(){clearInterval(timer);ac.suspend();playing=false;btn.textContent='🔇 캐롤 켜기'}
+const btn=document.getElementById('music'),hint=document.getElementById('hint');
+btn.onclick=e=>{e.stopPropagation();playing?stopMusic():startMusic()};
+function first(){if(!playing&&!ac)startMusic();removeEventListener('pointerdown',first);removeEventListener('keydown',first)}
+addEventListener('pointerdown',first);addEventListener('keydown',first);
+setTimeout(()=>hint.style.opacity=0,9000);
+</script>
+</body>
+</html>
