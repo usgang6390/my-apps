@@ -63,14 +63,14 @@
       -webkit-backdrop-filter: blur(8px);
       padding: 24px; 
       border-radius: 16px; 
-      /* 테두리 적용 (반 고흐의 별빛 골드 + 크리스마스 포인트) */
+      /* 테두리 적용 */
       border: 2px solid rgba(250, 204, 21, 0.55);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 0 12px rgba(250, 204, 21, 0.1);
       cursor: pointer;
       transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
     }
     
-    /* 마우스를 올렸을 때 크리스마스 레드/골드 빛으로 강조 */
+    /* 마우스를 올렸을 때 강조 효과 */
     .card:hover {
       transform: translateY(-5px);
       border-color: #fde047;
@@ -155,16 +155,14 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // 반 고흐 스타일의 빛나는 큰 별들 (노란색/주황색 후광)
     const bigStars = [
-      { xRatio: 0.82, yRatio: 0.16, radius: 18, color: '#fde047' }, // 초승달/큰 별 느낌
+      { xRatio: 0.82, yRatio: 0.16, radius: 18, color: '#fde047' },
       { xRatio: 0.18, yRatio: 0.22, radius: 10, color: '#fef08a' },
       { xRatio: 0.48, yRatio: 0.14, radius: 8,  color: '#fde047' },
       { xRatio: 0.65, yRatio: 0.28, radius: 9,  color: '#fcd34d' },
       { xRatio: 0.32, yRatio: 0.35, radius: 7,  color: '#fef08a' }
     ];
 
-    // 소용돌이치는 붓터치 입자들
     const swirls = Array.from({ length: 90 }, (_, i) => ({
       angle: (i / 90) * Math.PI * 2,
       radius: 30 + (i % 15) * 14,
@@ -175,7 +173,6 @@
       size: 2 + (i % 3)
     }));
 
-    // 크리스마스 눈송이
     const snowflakes = Array.from({ length: 65 }, () => ({
       x: Math.random() * window.innerWidth,
       y: Math.random() * window.innerHeight,
@@ -189,7 +186,6 @@
       ctx.clearRect(0, 0, width, height);
       tick += 0.03;
 
-      // 소용돌이 붓터치 그리기
       swirls.forEach(s => {
         s.angle += s.speed;
         const cx = width * s.cxRatio;
@@ -203,13 +199,11 @@
         ctx.fill();
       });
 
-      // 빛나는 반 고흐 별 (점선 고리 후광 효과)
       bigStars.forEach((star, idx) => {
         const sx = width * star.xRatio;
         const sy = height * star.yRatio;
         const pulse = Math.sin(tick + idx) * 2;
 
-        // 외곽 빛무리 고리 (반 고흐 특유의 점선 원형 붓터치 표현)
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(tick * 0.15 * (idx % 2 === 0 ? 1 : -1));
@@ -221,7 +215,6 @@
         ctx.stroke();
         ctx.restore();
 
-        // 중심 별빛
         const grad = ctx.createRadialGradient(sx, sy, 1, sx, sy, star.radius + 6);
         grad.addColorStop(0, '#ffffff');
         grad.addColorStop(0.4, star.color);
@@ -232,7 +225,6 @@
         ctx.fill();
       });
 
-      // 눈 내리는 효과
       ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
       snowflakes.forEach(flake => {
         flake.y += flake.speedY;
@@ -250,47 +242,126 @@
     }
     animate();
 
-    // 2. 외부 파일 없이 브라우저 자체 오디오(Web Audio API)로 연주되는 오르골 캐롤 (징글벨)
+    // 2. 80년대 신스팝 감성의 창작 크리스마스 캐롤 ("Last Christmas" 스타일 코드 진행: I - vi - ii - V)
     let audioCtx = null;
     let isPlaying = false;
     let melodyTimer = null;
 
-    // 징글벨 음계 주파수 및 박자 (오르골 톤)
-    const notes = {
-      E5: 659.25, G5: 783.99, C5: 523.25, D5: 587.33, F5: 698.46, R: 0
+    // 음계 주파수 정의 (D Major 키 - 따뜻하고 감미로운 신스팝 톤)
+    const F = {
+      // 베이스 & 화음용
+      D3: 146.83, B2: 123.47, E3: 164.81, A2: 110.00,
+      F#3: 185.00, G3: 196.00, C#4: 277.18,
+      // 리드 신스 멜로디용
+      D4: 293.66, E4: 329.63, 'F#4': 369.99, G4: 392.00,
+      A4: 440.00, B4: 493.88, 'C#5': 554.37, D5: 587.33,
+      'F#5': 739.99, R: 0
     };
-    const jingleBells = [
-      ['E5', 0.25], ['E5', 0.25], ['E5', 0.5],
-      ['E5', 0.25], ['E5', 0.25], ['E5', 0.5],
-      ['E5', 0.25], ['G5', 0.25], ['C5', 0.35], ['D5', 0.15], ['E5', 0.8], ['R', 0.2],
-      ['F5', 0.25], ['F5', 0.25], ['F5', 0.35], ['F5', 0.15],
-      ['F5', 0.25], ['E5', 0.25], ['E5', 0.25], ['E5', 0.25],
-      ['E5', 0.25], ['D5', 0.25], ['D5', 0.25], ['E5', 0.25], ['D5', 0.5], ['G5', 0.5], ['R', 0.3]
+
+    // 4마디 루프 (D -> Bm -> Em -> A7 진행 위에 흐르는 감성 신스팝 멜로디)
+    // 형식: [리드음, 베이스음, 박자(초)]
+    const synthPopCarol = [
+      // 1마디: D Major (밝고 설레는 시작)
+      ['F#5', 'D3', 0.45], ['R', null, 0.15], ['F#5', null, 0.30], ['E5', null, 0.30],
+      ['D5', 'D3', 0.30], ['A4', null, 0.30], ['B4', null, 0.60],
+
+      // 2마디: Bm (아련하고 로맨틱한 전환)
+      ['D5', 'B2', 0.45], ['R', null, 0.15], ['D5', null, 0.30], ['C#5', null, 0.30],
+      ['B4', 'B2', 0.30], ['F#4', null, 0.30], ['A4', null, 0.60],
+
+      // 3마디: Em (겨울밤의 그리움)
+      ['B4', 'E3', 0.30], ['C#5', null, 0.30], ['D5', null, 0.30], ['E5', null, 0.30],
+      ['D5', 'E3', 0.30], ['B4', null, 0.30], ['G4', null, 0.60],
+
+      // 4마디: A7 (다음 마디로 이어지는 여운)
+      ['A4', 'A2', 0.30], ['B4', null, 0.30], ['C#5', null, 0.30], ['E5', null, 0.30],
+      ['D5', 'A2', 0.45], ['C#5', null, 0.30], ['A4', null, 0.45],
+
+      // 5마디: D Major 변주 (후렴구 느낌의 고조)
+      ['A5' in F ? 'A5' : 'F#5', 'D3', 0.30], ['E5', null, 0.30], ['F#5', null, 0.60],
+      ['D5', 'D3', 0.30], ['E5', null, 0.30], ['F#5', null, 0.60],
+
+      // 6마디: Bm 변주
+      ['E5', 'B2', 0.30], ['D5', null, 0.30], ['B4', null, 0.60],
+      ['A4', 'B2', 0.30], ['B4', null, 0.30], ['D5', null, 0.60],
+
+      // 7마디: Em 변주
+      ['G4', 'E3', 0.30], ['A4', null, 0.30], ['B4', null, 0.45], ['D5', null, 0.45],
+      ['C#5', 'E3', 0.30], ['B4', null, 0.60],
+
+      // 8마디: A7 마무리
+      ['A4', 'A2', 0.30], ['B4', null, 0.30], ['C#5', null, 0.45], ['E5', null, 0.45],
+      ['D5', 'A2', 0.90]
     ];
 
-    function playNote(freq, duration) {
-      if (!audioCtx || freq === 0) return;
+    // 80년대 리드 신디사이저 소리 생성
+    function playLeadSynth(freq, duration) {
+      if (!audioCtx || !freq || freq === 0) return;
+      const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
       const gain = audioCtx.createGain();
-      osc.type = 'sine'; // 맑은 오르골 소리
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
 
-      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration * 1.4);
+      // 80년대 신스팝 특유의 톱니파(sawtooth) + 부드러운 로우패스 필터
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
 
-      osc.connect(gain);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1600, now);
+      filter.frequency.exponentialRampToValueAtTime(600, now + duration * 1.3);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.08, now + 0.03); // 부드러운 어택
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration * 1.4);
+
+      osc.connect(filter);
+      filter.connect(gain);
       gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration * 1.4);
+
+      osc.start(now);
+      osc.stop(now + duration * 1.45);
     }
 
-    let noteIndex = 0;
-    function scheduleNextNote() {
+    // 따뜻한 아날로그 신스 베이스 반주 생성
+    function playSynthBass(freq) {
+      if (!audioCtx || !freq) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'triangle'; // 둥글고 따뜻한 베이스
+      osc.frequency.setValueAtTime(freq, now);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(420, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      osc.stop(now + 1.2);
+    }
+
+    let stepIndex = 0;
+    function scheduleNextStep() {
       if (!isPlaying) return;
-      const [note, dur] = jingleBells[noteIndex];
-      playNote(notes[note], dur);
-      noteIndex = (noteIndex + 1) % jingleBells.length;
-      melodyTimer = setTimeout(scheduleNextNote, dur * 1000);
+      const [leadNote, bassNote, dur] = synthPopCarol[stepIndex];
+      
+      if (leadNote && leadNote !== 'R') {
+        playLeadSynth(F[leadNote], dur);
+      }
+      if (bassNote) {
+        playSynthBass(F[bassNote]);
+      }
+
+      stepIndex = (stepIndex + 1) % synthPopCarol.length;
+      melodyTimer = setTimeout(scheduleNextStep, dur * 1000);
     }
 
     const musicBtn = document.getElementById('musicToggle');
@@ -299,9 +370,9 @@
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
         isPlaying = true;
-        noteIndex = 0;
+        stepIndex = 0;
         musicBtn.textContent = '⏸️ 캐롤 끄기';
-        scheduleNextNote();
+        scheduleNextStep();
       } else {
         isPlaying = false;
         clearTimeout(melodyTimer);
