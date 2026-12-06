@@ -243,10 +243,10 @@
     animate();
 
     // =========================================================================
-    // 2. 아기 예수 탄생 축하 약 3분짜리 오리지널 캐롤 엔진 (안정화 버전)
+    // 2. 아기 예수 탄생 축하 약 3분짜리 오리지널 캐롤 엔진 (컴프레서 & 명확한 어택 개선)
     // =========================================================================
     let audioCtx = null;
-    let masterGain = null;
+    let outputNode = null;
     let noiseBuffer = null;
     let isPlaying = false;
     let stepTimer = null;
@@ -261,25 +261,41 @@
       C5: 523.25, 'C#5': 554.37, D5: 587.33, E5: 659.25, 'F#5': 739.99, G5: 783.99, A5: 880.00
     };
 
-    function createNoiseBuffer(ctx) {
-      const bufferSize = ctx.sampleRate * 1.5;
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
+    function setupAudioChain() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextClass();
+
+      const compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-14, audioCtx.currentTime);
+      compressor.knee.setValueAtTime(18, audioCtx.currentTime);
+      compressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+      compressor.attack.setValueAtTime(0.005, audioCtx.currentTime);
+      compressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+
+      const masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(1.2, audioCtx.currentTime);
+
+      compressor.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+      outputNode = compressor;
+
+      const bufferSize = audioCtx.sampleRate * 1.5;
+      noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) {
         data[i] = Math.random() * 2 - 1;
       }
-      return buffer;
     }
 
     function playGospelPiano(notesArr, duration, velocity = 1.0) {
-      if (!audioCtx || !notesArr || !masterGain) return;
+      if (!audioCtx || !notesArr || !outputNode) return;
       const baseTime = audioCtx.currentTime;
 
       notesArr.forEach((noteName, i) => {
         const freq = N[noteName];
         if (!freq) return;
 
-        const start = baseTime + i * 0.015;
+        const start = baseTime + i * 0.012;
         const osc1 = audioCtx.createOscillator();
         const osc2 = audioCtx.createOscillator();
         const filter = audioCtx.createBiquadFilter();
@@ -291,19 +307,19 @@
         osc2.frequency.setValueAtTime(freq * 2, start);
 
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(2500 * velocity + 800, start);
-        filter.frequency.linearRampToValueAtTime(650, start + duration + 0.25);
+        filter.frequency.setValueAtTime(2800 * velocity + 900, start);
+        filter.frequency.linearRampToValueAtTime(800, start + duration + 0.25);
 
-        const peak = 0.095 * velocity;
+        const peak = 0.12 * velocity;
         env.gain.setValueAtTime(0.001, start);
-        env.gain.linearRampToValueAtTime(peak, start + 0.015);
-        env.gain.linearRampToValueAtTime(Math.max(0.001, peak * 0.35), start + duration * 0.6);
+        env.gain.linearRampToValueAtTime(peak, start + 0.012);
+        env.gain.linearRampToValueAtTime(Math.max(0.001, peak * 0.4), start + duration * 0.65);
         env.gain.linearRampToValueAtTime(0.0001, start + duration + 0.35);
 
         osc1.connect(filter);
         osc2.connect(filter);
         filter.connect(env);
-        env.connect(masterGain);
+        env.connect(outputNode);
 
         osc1.start(start);
         osc2.start(start);
@@ -312,8 +328,8 @@
       });
     }
 
-    function playHammondPad(notesArr, duration, intensity = 0.8) {
-      if (!audioCtx || !notesArr || !masterGain || intensity <= 0.05) return;
+    function playHammondPad(notesArr, duration, intensity = 0.85) {
+      if (!audioCtx || !notesArr || !outputNode || intensity <= 0.05) return;
       const now = audioCtx.currentTime;
       const totalDur = Math.max(duration, 0.45);
 
@@ -328,14 +344,14 @@
           osc.frequency.setValueAtTime(freq * r, now);
           if (rIdx === 1) osc.detune.setValueAtTime(4, now);
 
-          const gainVal = (rIdx === 0 ? 0.05 : 0.02) * intensity * (idx === 0 ? 1.15 : 0.85);
+          const gainVal = (rIdx === 0 ? 0.06 : 0.025) * intensity * (idx === 0 ? 1.15 : 0.85);
           env.gain.setValueAtTime(0.001, now);
-          env.gain.linearRampToValueAtTime(gainVal, now + Math.min(0.18, totalDur * 0.35));
+          env.gain.linearRampToValueAtTime(gainVal, now + Math.min(0.12, totalDur * 0.3));
           env.gain.linearRampToValueAtTime(Math.max(0.001, gainVal * 0.85), now + totalDur * 0.75);
           env.gain.linearRampToValueAtTime(0.0001, now + totalDur + 0.15);
 
           osc.connect(env);
-          env.connect(masterGain);
+          env.connect(outputNode);
           osc.start(now);
           osc.stop(now + totalDur + 0.2);
         });
@@ -344,7 +360,7 @@
 
     function playGospelLead(noteName, duration, addHarmony = false, energy = 1.0) {
       const freq = N[noteName];
-      if (!audioCtx || !freq || !masterGain) return;
+      if (!audioCtx || !freq || !outputNode) return;
       const now = audioCtx.currentTime;
       const voices = addHarmony ? [1, 1.2599] : [1];
 
@@ -372,19 +388,19 @@
         oscB.detune.setValueAtTime(+5, now);
 
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(1750 + energy * 500, now);
-        filter.frequency.linearRampToValueAtTime(850, now + duration + 0.15);
+        filter.frequency.setValueAtTime(2000 + energy * 500, now);
+        filter.frequency.linearRampToValueAtTime(950, now + duration + 0.15);
 
-        const vol = (vIdx === 0 ? 0.16 : 0.09) * Math.min(1.25, 0.8 + energy * 0.4);
+        const vol = (vIdx === 0 ? 0.2 : 0.11) * Math.min(1.25, 0.85 + energy * 0.35);
         env.gain.setValueAtTime(0.001, now);
-        env.gain.linearRampToValueAtTime(vol, now + 0.03);
-        env.gain.linearRampToValueAtTime(Math.max(0.001, vol * 0.85), now + duration * 0.7);
+        env.gain.linearRampToValueAtTime(vol, now + 0.02);
+        env.gain.linearRampToValueAtTime(Math.max(0.001, vol * 0.88), now + duration * 0.72);
         env.gain.linearRampToValueAtTime(0.0001, now + duration + 0.22);
 
         oscA.connect(filter);
         oscB.connect(filter);
         filter.connect(env);
-        env.connect(masterGain);
+        env.connect(outputNode);
 
         lfo.start(now);
         oscA.start(now);
@@ -399,7 +415,7 @@
 
     function playGospelBass(noteName, duration, energy = 1.0) {
       const freq = N[noteName];
-      if (!audioCtx || !freq || !masterGain) return;
+      if (!audioCtx || !freq || !outputNode) return;
       const now = audioCtx.currentTime;
 
       const osc = audioCtx.createOscillator();
@@ -410,38 +426,38 @@
       osc.frequency.setValueAtTime(freq, now);
 
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(450 + energy * 140, now);
+      filter.frequency.setValueAtTime(520 + energy * 140, now);
 
-      const peak = 0.28 * Math.min(1.2, 0.75 + energy * 0.4);
+      const peak = 0.32 * Math.min(1.2, 0.8 + energy * 0.35);
       env.gain.setValueAtTime(0.001, now);
-      env.gain.linearRampToValueAtTime(peak, now + 0.02);
+      env.gain.linearRampToValueAtTime(peak, now + 0.015);
       env.gain.linearRampToValueAtTime(0.0001, now + duration + 0.15);
 
       osc.connect(filter);
       filter.connect(env);
-      env.connect(masterGain);
+      env.connect(outputNode);
 
       osc.start(now);
       osc.stop(now + duration + 0.2);
     }
 
     function playGospelDrums(type, energy = 1.0) {
-      if (!audioCtx || !noiseBuffer || !masterGain || !type) return;
+      if (!audioCtx || !noiseBuffer || !outputNode || !type) return;
       const now = audioCtx.currentTime;
 
       if (type === 'kick' || type === 'kickBell' || type === 'groove') {
         const osc = audioCtx.createOscillator();
         const env = audioCtx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(115, now);
-        osc.frequency.linearRampToValueAtTime(42, now + 0.13);
+        osc.frequency.setValueAtTime(120, now);
+        osc.frequency.linearRampToValueAtTime(45, now + 0.13);
 
-        const vol = (type === 'groove' ? 0.2 : 0.3) * Math.min(1.25, 0.7 + energy * 0.45);
+        const vol = (type === 'groove' ? 0.22 : 0.32) * Math.min(1.25, 0.75 + energy * 0.4);
         env.gain.setValueAtTime(vol, now);
         env.gain.linearRampToValueAtTime(0.0001, now + 0.17);
 
         osc.connect(env);
-        env.connect(masterGain);
+        env.connect(outputNode);
         osc.start(now);
         osc.stop(now + 0.19);
       }
@@ -453,16 +469,16 @@
         const env = audioCtx.createGain();
 
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(1100, now);
+        filter.frequency.setValueAtTime(1150, now);
         filter.Q.setValueAtTime(0.85, now);
 
-        const vol = 0.1 * Math.min(1.3, 0.6 + energy * 0.6);
+        const vol = 0.11 * Math.min(1.3, 0.65 + energy * 0.55);
         env.gain.setValueAtTime(vol, now);
         env.gain.linearRampToValueAtTime(0.0001, now + 0.19);
 
         noise.connect(filter);
         filter.connect(env);
-        env.connect(masterGain);
+        env.connect(outputNode);
         noise.start(now);
         noise.stop(now + 0.22);
       }
@@ -476,14 +492,14 @@
         hp.type = 'highpass';
         hp.frequency.setValueAtTime(6800, now);
 
-        const bellPeak = (type === 'snareBell' ? 0.05 : 0.03) * Math.min(1.2, 0.75 + energy * 0.35);
+        const bellPeak = (type === 'snareBell' ? 0.055 : 0.035) * Math.min(1.2, 0.75 + energy * 0.35);
         env.gain.setValueAtTime(0.001, now);
         env.gain.linearRampToValueAtTime(bellPeak, now + 0.012);
         env.gain.linearRampToValueAtTime(0.0001, now + 0.13);
 
         bellNoise.connect(hp);
         hp.connect(env);
-        env.connect(masterGain);
+        env.connect(outputNode);
         bellNoise.start(now);
         bellNoise.stop(now + 0.15);
       }
@@ -552,18 +568,11 @@
 
     const introBars = [
       { bass: ['E2', 'B1'], chord: [['E3', 'G3', 'B3', 'D4'], ['E3', 'G3', 'B3', 'D4']], pad: ['E3', 'B3', 'D4'],
-        melody: mBar([[0, 'B4', 4], [4, 'G4', 4]]) },
-      { bass: ['C2', 'G2'], chord: [['C3', 'E3', 'G3', 'B3'], ['C3', 'E3', 'G3', 'B3']], pad: ['C3', 'G3', 'B3'],
-        melody: mBar([[0, 'A4', 4], [4, 'F#4', 4]]) },
-      { bass: ['A1', 'E2'], chord: [['A2', 'C3', 'E3', 'G3'], ['A2', 'C3', 'E3', 'G3']], pad: ['A2', 'E3', 'G3'],
-        melody: mBar([[0, 'G4', 4], [4, 'E4', 4]]) },
-      { bass: ['B1', 'F#3'], chord: [['B2', 'D#4', 'F#4', 'A4'], ['B2', 'D4', 'F#4', 'A4']], pad: ['B2', 'F#3', 'A3'],
-        melody: mBar([[0, 'F#4', 6], [6, 'B3', 2]]) },
-      { bass: ['E2', 'B2'], chord: [['E3', 'G3', 'B3', 'D4'], ['E3', 'G3', 'B3', 'D4']], pad: ['E3', 'B3', 'D4'],
-        melody: mBar([[0, 'E4', 3], [3, 'G4', 2], [5, 'B4', 3]]) },
+        melody: mBar([[0, 'B4', 3], [3, 'G4', 1], [4, 'E5', 4]]) },
       { bass: ['C2', 'G2'], chord: [['C3', 'E3', 'G3', 'B3'], ['C3', 'E3', 'G3', 'B3']], pad: ['C3', 'G3', 'B3'],
         melody: mBar([[0, 'D5', 4], [4, 'B4', 4]]) },
       { bass: ['A1', 'E2'], chord: [['A2', 'C3', 'E3', 'G3'], ['A2', 'C3', 'E3', 'G3']], pad: ['A2', 'E3', 'G3'],
-        melody: mBar([[0, 'A4', 4], [4, 'G4', 4]]) },
-      { bass: ['B1', 'B1'], chord: [['B2', 'D#4', 'F#4', 'A4'], ['B2', 'D#4', 'F#4', 'A4']], pad: ['B2', 'F#3', 'A3'],
-        melody: mBar([[0, 'F#4', 4
+        melody: mBar([[0, 'C5', 4], [4, 'A4', 4]]) },
+      { bass: ['B1', 'F#3'], chord: [['B2', 'D#4', 'F#4', 'A4'], ['B2', 'D4', 'F#4', 'A4']], pad: ['B2', 'F#3', 'A3'],
+        melody: mBar([[0, 'B4', 6], [6, 'F#4', 2]]) },
+      { bass: ['E2', 'B2'], chord: [['E3', 'G3', 'B3', 'D4'], ['E
