@@ -140,7 +140,7 @@
   </div>
 
   <!-- 캐롤 음악 재생 버튼 -->
-  <button id="musicToggle" class="music-btn">🎵 가스펠 캐롤 켜기</button>
+  <button id="musicToggle" class="music-btn">🎵 캐롤 켜기</button>
 
   <script>
     // 1. 반 고흐 '별이 빛나는 밤' + 크리스마스 눈 내리는 배경 애니메이션 (원래 화면 그대로 유지)
@@ -243,17 +243,16 @@
     animate();
 
     // =========================================================================
-    // 2. 아기 예수 탄생 축하 약 3분짜리 오리지널 가스펠 송 (Gospel Engine)
-    //    - 그랜드/일렉트릭 피아노 보이싱, 해먼드 오르간(Hammond B3) 패드 & 스웰,
-    //      풍성한 합창(Choir) 화음 리드, 묵직한 베이스, 가스펠 그루브 드럼 & 벨
+    // 2. 아기 예수 탄생 축하 약 3분짜리 오리지널 캐롤 엔진 (정밀 오디오 클럭 스케줄러)
     // =========================================================================
     let audioCtx = null;
     let masterGain = null;
     let noiseBuffer = null;
     let isPlaying = false;
-    let stepTimer = null;
+    let schedulerInterval = null;
+    let nextNoteTime = 0;
+    let stepCursor = 0;
 
-    // G Major / E Minor 중심의 따뜻하고 경배적인 가스펠 음계 주파수
     const N = {
       E1: 41.20, G1: 49.00, A1: 55.00, B1: 61.74, C2: 65.41, D2: 73.42, E2: 82.41,
       G2: 98.00, A2: 110.00, B2: 123.47, C3: 130.81, D3: 146.83, E3: 164.81,
@@ -273,17 +272,15 @@
       return buffer;
     }
 
-    // [악기 1] 가스펠 그랜드 피아노 (풍성한 9th/13th 화음과 자연스러운 감쇠)
-    function playGospelPiano(notesArr, duration, velocity = 1.0) {
-      if (!audioCtx || !notesArr) return;
-      const now = audioCtx.currentTime;
+    function playGospelPiano(notesArr, duration, velocity = 1.0, startTime = null) {
+      if (!audioCtx || !notesArr || !masterGain) return;
+      const baseTime = startTime !== null ? startTime : audioCtx.currentTime;
 
       notesArr.forEach((noteName, i) => {
         const freq = N[noteName];
         if (!freq) return;
 
-        // 피아니스트가 코드를 살짝 굴려 치는 듯한 미세 시차
-        const start = now + i * 0.014;
+        const start = baseTime + i * 0.014;
         const osc1 = audioCtx.createOscillator();
         const osc2 = audioCtx.createOscillator();
         const filter = audioCtx.createBiquadFilter();
@@ -292,16 +289,16 @@
         osc1.type = 'triangle';
         osc2.type = 'sine';
         osc1.frequency.setValueAtTime(freq, start);
-        osc2.frequency.setValueAtTime(freq * 2, start); // 배음
+        osc2.frequency.setValueAtTime(freq * 2, start);
 
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(2200 * velocity + 600, start);
-        filter.frequency.exponentialRampToValueAtTime(520, start + duration + 0.25);
+        filter.frequency.setValueAtTime(2400 * velocity + 700, start);
+        filter.frequency.exponentialRampToValueAtTime(580, start + duration + 0.25);
 
-        const peak = 0.068 * velocity;
+        const peak = 0.085 * velocity;
         env.gain.setValueAtTime(0.0001, start);
         env.gain.linearRampToValueAtTime(peak, start + 0.015);
-        env.gain.exponentialRampToValueAtTime(peak * 0.35, start + duration * 0.55);
+        env.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * 0.35), start + duration * 0.55);
         env.gain.exponentialRampToValueAtTime(0.0001, start + duration + 0.35);
 
         osc1.connect(filter);
@@ -316,29 +313,26 @@
       });
     }
 
-    // [악기 2] 해먼드 B3 오르간 패드 (가스펠 특유의 따뜻하고 신성한 지속음)
-    function playHammondPad(notesArr, duration, intensity = 0.7) {
-      if (!audioCtx || !notesArr || intensity <= 0.05) return;
-      const now = audioCtx.currentTime;
+    function playHammondPad(notesArr, duration, intensity = 0.7, startTime = null) {
+      if (!audioCtx || !notesArr || !masterGain || intensity <= 0.05) return;
+      const now = startTime !== null ? startTime : audioCtx.currentTime;
       const totalDur = Math.max(duration, 0.4);
 
       notesArr.forEach((noteName, idx) => {
         const freq = N[noteName];
         if (!freq) return;
 
-        // 드로우바(8', 4', 2-2/3' 느낌의 배음) 조합
-        const ratios = [1, 2];
-        ratios.forEach((r, rIdx) => {
+        [1, 2].forEach((r, rIdx) => {
           const osc = audioCtx.createOscillator();
           const env = audioCtx.createGain();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(freq * r, now);
           if (rIdx === 1) osc.detune.setValueAtTime(4, now);
 
-          const gainVal = (rIdx === 0 ? 0.032 : 0.012) * intensity * (idx === 0 ? 1.15 : 0.85);
+          const gainVal = (rIdx === 0 ? 0.042 : 0.016) * intensity * (idx === 0 ? 1.15 : 0.85);
           env.gain.setValueAtTime(0.0001, now);
           env.gain.linearRampToValueAtTime(gainVal, now + Math.min(0.18, totalDur * 0.35));
-          env.gain.setValueAtTime(gainVal * 0.85, now + totalDur * 0.75);
+          env.gain.setValueAtTime(Math.max(0.0002, gainVal * 0.85), now + totalDur * 0.75);
           env.gain.exponentialRampToValueAtTime(0.0001, now + totalDur + 0.15);
 
           osc.connect(env);
@@ -349,12 +343,11 @@
       });
     }
 
-    // [악기 3] 가스펠 합창/솔로 리드 보이스 (따뜻한 비브라토와 화음 겹침)
-    function playGospelLead(noteName, duration, addHarmony = false, energy = 1.0) {
+    function playGospelLead(noteName, duration, addHarmony = false, energy = 1.0, startTime = null) {
       const freq = N[noteName];
-      if (!audioCtx || !freq) return;
-      const now = audioCtx.currentTime;
-      const voices = addHarmony ? [1, 1.2599] : [1]; // 장3도 화음 추가 가능
+      if (!audioCtx || !freq || !masterGain) return;
+      const now = startTime !== null ? startTime : audioCtx.currentTime;
+      const voices = addHarmony ? [1, 1.2599] : [1];
 
       voices.forEach((mult, vIdx) => {
         const targetFreq = freq * mult;
@@ -363,7 +356,6 @@
         const filter = audioCtx.createBiquadFilter();
         const env = audioCtx.createGain();
 
-        // 자연스러운 비브라토
         const lfo = audioCtx.createOscillator();
         const lfoGain = audioCtx.createGain();
         lfo.frequency.setValueAtTime(5.0, now);
@@ -381,11 +373,215 @@
         oscB.detune.setValueAtTime(+5, now);
 
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(1500 + energy * 500, now);
-        filter.frequency.exponentialRampToValueAtTime(750, now + duration + 0.15);
+        filter.frequency.setValueAtTime(1600 + energy * 500, now);
+        filter.frequency.exponentialRampToValueAtTime(800, now + duration + 0.15);
 
-        const vol = (vIdx === 0 ? 0.115 : 0.065) * Math.min(1.25, 0.75 + energy * 0.45);
+        const vol = (vIdx === 0 ? 0.14 : 0.08) * Math.min(1.25, 0.8 + energy * 0.4);
         env.gain.setValueAtTime(0.0001, now);
         env.gain.linearRampToValueAtTime(vol, now + 0.035);
-        env.gain.setValueAtTime(vol * 0.85, now + duration * 0.7);
-        env.gain.exponentialRampToValueAtTime(0.0
+        env.gain.setValueAtTime(Math.max(0.0002, vol * 0.85), now + duration * 0.7);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.22);
+
+        oscA.connect(filter);
+        oscB.connect(filter);
+        filter.connect(env);
+        env.connect(masterGain);
+
+        lfo.start(now);
+        oscA.start(now);
+        oscB.start(now);
+
+        const stopAt = now + duration + 0.25;
+        lfo.stop(stopAt);
+        oscA.stop(stopAt);
+        oscB.stop(stopAt);
+      });
+    }
+
+    function playGospelBass(noteName, duration, energy = 1.0, startTime = null) {
+      const freq = N[noteName];
+      if (!audioCtx || !freq || !masterGain) return;
+      const now = startTime !== null ? startTime : audioCtx.currentTime;
+
+      const osc = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const env = audioCtx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(420 + energy * 140, now);
+
+      const peak = 0.25 * Math.min(1.2, 0.75 + energy * 0.4);
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(peak, now + 0.02);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.15);
+
+      osc.connect(filter);
+      filter.connect(env);
+      env.connect(masterGain);
+
+      osc.start(now);
+      osc.stop(now + duration + 0.2);
+    }
+
+    function playGospelDrums(type, energy = 1.0, startTime = null) {
+      if (!audioCtx || !noiseBuffer || !masterGain || !type) return;
+      const now = startTime !== null ? startTime : audioCtx.currentTime;
+
+      if (type === 'kick' || type === 'kickBell' || type === 'groove') {
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(115, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.13);
+
+        const vol = (type === 'groove' ? 0.18 : 0.28) * Math.min(1.25, 0.7 + energy * 0.45);
+        env.gain.setValueAtTime(vol, now);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.17);
+
+        osc.connect(env);
+        env.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      }
+
+      if (type === 'snareBell') {
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        const env = audioCtx.createGain();
+
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1100, now);
+        filter.Q.setValueAtTime(0.85, now);
+
+        const vol = 0.095 * Math.min(1.3, 0.6 + energy * 0.6);
+        env.gain.setValueAtTime(vol, now);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+
+        noise.connect(filter);
+        filter.connect(env);
+        env.connect(masterGain);
+        noise.start(now);
+        noise.stop(now + 0.22);
+      }
+
+      if (type === 'bell' || type === 'kickBell' || type === 'snareBell') {
+        const bellNoise = audioCtx.createBufferSource();
+        bellNoise.buffer = noiseBuffer;
+        const hp = audioCtx.createBiquadFilter();
+        const env = audioCtx.createGain();
+
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(6800, now);
+
+        const bellPeak = (type === 'snareBell' ? 0.048 : 0.028) * Math.min(1.2, 0.75 + energy * 0.35);
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(bellPeak, now + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+
+        bellNoise.connect(hp);
+        hp.connect(env);
+        env.connect(masterGain);
+        bellNoise.start(now);
+        bellNoise.stop(now + 0.15);
+      }
+    }
+
+    const STEP_SEC = 0.30; // 600 steps * 0.30s = 180.0s (약 3분)
+
+    function buildSection(bars, options) {
+      const steps = [];
+      const {
+        energy = 1.0,
+        useLead = true,
+        useHarmony = false,
+        usePad = true,
+        useDrums = true
+      } = options;
+
+      bars.forEach((bar) => {
+        const { bass, chord, pad, melody } = bar;
+        for (let s = 0; s < 8; s++) {
+          const item = {};
+
+          if (s === 0) item.bass = [bass[0], 4];
+          else if (s === 4) item.bass = [bass[1] || bass[0], 4];
+
+          if (s === 0) item.chord = [chord[0], 4];
+          else if (s === 4) item.chord = [chord[1] || chord[0], energy > 0.9 ? 3 : 4];
+          else if (s === 7 && energy > 0.95) item.chord = [chord[1] || chord[0], 1];
+
+          if (usePad && s === 0) {
+            item.pad = [pad, 8];
+          }
+
+          if (useLead && melody && melody[s]) {
+            const [note, len] = melody[s];
+            if (note) {
+              item.lead = [note, len || 2, useHarmony];
+            }
+          }
+
+          if (useDrums) {
+            if (s === 0) item.perc = 'kickBell';
+            else if (s === 2 || s === 6) item.perc = 'snareBell';
+            else if (s === 4) item.perc = 'kickBell';
+            else if (s === 3 && energy > 0.85) item.perc = 'groove';
+            else item.perc = 'bell';
+          } else if (s === 0 || s === 4) {
+            item.perc = 'bell';
+          }
+
+          item.energy = energy;
+          item.useHarmony = useHarmony;
+          steps.push(item);
+        }
+      });
+      return steps;
+    }
+
+    function mBar(entries) {
+      const arr = Array(8).fill(null);
+      entries.forEach(([idx, note, len]) => {
+        arr[idx] = [note, len];
+      });
+      return arr;
+    }
+
+    const introBars = [
+      { bass: ['E2', 'B1'], chord: [['E3', 'G3', 'B3', 'D4'], ['E3', 'G3', 'B3', 'D4']], pad: ['E3', 'B3', 'D4'],
+        melody: mBar([[0, 'B4', 4], [4, 'G4', 4]]) },
+      { bass: ['C2', 'G2'], chord: [['C3', 'E3', 'G3', 'B3'], ['C3', 'E3', 'G3', 'B3']], pad: ['C3', 'G3', 'B3'],
+        melody: mBar([[0, 'A4', 4], [4, 'F#4', 4]]) },
+      { bass: ['A1', 'E2'], chord: [['A2', 'C3', 'E3', 'G3'], ['A2', 'C3', 'E3', 'G3']], pad: ['A2', 'E3', 'G3'],
+        melody: mBar([[0, 'G4', 4], [4, 'E4', 4]]) },
+      { bass: ['B1', 'F#3'], chord: [['B2', 'D#4', 'F#4', 'A4'], ['B2', 'D4', 'F#4', 'A4']], pad: ['B2', 'F#3', 'A3'],
+        melody: mBar([[0, 'F#4', 6], [6, 'B3', 2]]) },
+      { bass: ['E2', 'B2'], chord: [['E3', 'G3', 'B3', 'D4'], ['E3', 'G3', 'B3', 'D4']], pad: ['E3', 'B3', 'D4'],
+        melody: mBar([[0, 'E4', 3], [3, 'G4', 2], [5, 'B4', 3]]) },
+      { bass: ['C2', 'G2'], chord: [['C3', 'E3', 'G3', 'B3'], ['C3', 'E3', 'G3', 'B3']], pad: ['C3', 'G3', 'B3'],
+        melody: mBar([[0, 'D5', 4], [4, 'B4', 4]]) },
+      { bass: ['A1', 'E2'], chord: [['A2', 'C3', 'E3', 'G3'], ['A2', 'C3', 'E3', 'G3']], pad: ['A2', 'E3', 'G3'],
+        melody: mBar([[0, 'A4', 4], [4, 'G4', 4]]) },
+      { bass: ['B1', 'B1'], chord: [['B2', 'D#4', 'F#4', 'A4'], ['B2', 'D#4', 'F#4', 'A4']], pad: ['B2', 'F#3', 'A3'],
+        melody: mBar([[0, 'F#4', 4], [4, 'B4', 4]]) }
+    ];
+
+    const verse1Bars = [
+      { bass: ['E2', 'B2'], chord: [['E3', 'G3', 'B3', 'D4'], ['E3', 'G3', 'B3', 'D4']], pad: ['E3', 'B3', 'D4'],
+        melody: mBar([[0, 'B4', 3], [3, 'B4', 1], [4, 'A4', 2], [6, 'G4', 2]]) },
+      { bass: ['C2', 'G2'], chord: [['C3', 'E3', 'G3', 'B3'], ['C3', 'E3', 'G3', 'B3']], pad: ['C3', 'G3', 'B3'],
+        melody: mBar([[0, 'E5', 4], [4, 'D5', 4]]) },
+      { bass: ['A1', 'E2'], chord: [['A2', 'C3', 'E3', 'G3'], ['A2', 'C3', 'E3', 'G3']], pad: ['A2', 'E3', 'G3'],
+        melody: mBar([[0, 'C5', 3], [3, 'B4', 1], [4, 'A4', 4]]) },
+      { bass: ['B1', 'F#3'], chord: [['B2', 'D4', 'F#4', 'A4'], ['B2', 'D#4', 'F#4', 'A4']], pad: ['B2', 'F#3', 'A3'],
+        melody: mBar([[0, 'B4', 4], [4, 'A4', 2], [6, 'F#4', 2]]) },
+
+      { bass: ['E2', 'B2'], chord: [['E3', 'G3', 'B3', 'D4'], ['E3', 'G3', 'B3', 'D4']], pad: ['E3', 'B3', 'D4'],
+        melody: mBar([[0, 'G4', 2], [2, 'A4', 2], [4, 'B4', 3], [7, 'D5', 1]]) },
+      { bass: ['C2', 'G2'], chord: [['C3', 'E3', 'G3', 'B3'], ['C3', 'E3', 'G3', 'B3']], pad: ['C3', 'G3', 'B3'],
+        melody: mBar([[0, 'E5', 3], [3, 'D5', 1], [4, 'B4', 4]]) },
+      { bass: ['A1', 'E2'], chord: [['A2', 'C3', 'E3', 'G3'], ['A2', 'C3', 'E3', 'G3']], pad:
