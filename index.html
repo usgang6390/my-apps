@@ -3,46 +3,311 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>내가 만든 앱 목록</title>
+  <title>내가 만든 앱 목록 - Starry Christmas</title>
   <style>
-    body { font-family: sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; background: #f7f8fa; }
-    h1 { text-align: center; margin-bottom: 24px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    * { box-sizing: border-box; }
+    body { 
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; 
+      margin: 0;
+      padding: 40px 20px; 
+      min-height: 100vh;
+      color: #fff;
+      /* 반 고흐 '별이 빛나는 밤'의 딥 블루 & 코발트 블루 밤하늘 그라데이션 */
+      background: radial-gradient(circle at 80% 15%, rgba(250, 204, 21, 0.25) 0%, transparent 25%),
+                  radial-gradient(circle at 20% 30%, rgba(56, 189, 248, 0.2) 0%, transparent 40%),
+                  linear-gradient(160deg, #091326 0%, #142b54 45%, #1e3f7a 80%, #0d1b36 100%);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* 배경 캔버스 (소용돌이 별빛 + 내리는 눈) */
+    #starry-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 20px auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 { 
+      text-align: center; 
+      margin-bottom: 32px; 
+      font-size: 2rem;
+      color: #fef08a;
+      text-shadow: 0 0 12px rgba(250, 204, 21, 0.7), 0 2px 4px rgba(0,0,0,0.6);
+      letter-spacing: -0.5px;
+    }
+
+    .grid { 
+      display: grid; 
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); 
+      gap: 20px; 
+    }
     
-    /* a 태그로 변경됨에 따라 기본 밑줄 및 글자색 초기화, 블록 요소로 설정 */
+    /* 네모 상자: 반투명 밤하늘 유리 질감 + 금빛 테두리 */
     .card { 
       display: block;
       text-decoration: none;
       color: inherit;
-      background: #fff; 
-      padding: 20px; 
-      border-radius: 12px; 
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      background: rgba(15, 29, 58, 0.72); 
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 24px; 
+      border-radius: 16px; 
+      /* 테두리 적용 (반 고흐의 별빛 골드 + 크리스마스 포인트) */
+      border: 2px solid rgba(250, 204, 21, 0.55);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 0 12px rgba(250, 204, 21, 0.1);
       cursor: pointer;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
     }
     
-    /* 마우스를 올렸을 때 살짝 떠오르는 효과 */
+    /* 마우스를 올렸을 때 크리스마스 레드/골드 빛으로 강조 */
     .card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+      transform: translateY(-5px);
+      border-color: #fde047;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 18px rgba(250, 204, 21, 0.45);
+      background: rgba(23, 43, 84, 0.85);
     }
 
-    .card h2 { margin: 0 0 8px; font-size: 1.2rem; color: #111; }
-    .card p { color: #555; font-size: 0.95rem; margin: 0; }
+    .card h2 { 
+      margin: 0 0 10px; 
+      font-size: 1.25rem; 
+      color: #fde047; 
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p { 
+      color: #e2e8f0; 
+      font-size: 0.95rem; 
+      line-height: 1.5;
+      margin: 0; 
+    }
+
+    /* 우측 하단 캐롤 음악 컨트롤 버튼 */
+    .music-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 10;
+      background: linear-gradient(135deg, #b91c1c, #991b1b);
+      color: #fef08a;
+      border: 2px solid #facc15;
+      border-radius: 50px;
+      padding: 12px 20px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .music-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 20px rgba(250, 204, 21, 0.4);
+    }
   </style>
 </head>
 <body>
-  <h1>내가 만든 앱 모음</h1>
-  <div class="grid">
-    <a class="card" href="./todo.html">
-      <h2>1. 오늘 할 일 (To-Do)</h2>
-      <p>브라우저에 자동 저장되는 간단한 할 일 관리 웹앱입니다.</p>
-    </a>
-    <a class="card" href="./timer.html">
-      <h2>2. 집중 타이머 (25분)</h2>
-      <p>25분 집중 카운트다운과 일시정지·초기화를 지원하는 타이머입니다.</p>
-    </a>
+  <!-- 반 고흐 별빛 & 눈 내리는 배경 캔버스 -->
+  <canvas id="starry-canvas"></canvas>
+
+  <div class="container">
+    <h1>🎄 내가 만든 앱 모음 ✨</h1>
+    <div class="grid">
+      <a class="card" href="./todo.html">
+        <h2>🎁 1. 오늘 할 일 (To-Do)</h2>
+        <p>브라우저에 자동 저장되는 간단한 할 일 관리 웹앱입니다.</p>
+      </a>
+      <a class="card" href="./timer.html">
+        <h2>🔔 2. 집중 타이머 (25분)</h2>
+        <p>25분 집중 카운트다운과 일시정지·초기화를 지원하는 타이머입니다.</p>
+      </a>
+    </div>
   </div>
+
+  <!-- 캐롤 음악 재생 버튼 -->
+  <button id="musicToggle" class="music-btn">🎵 캐롤 켜기</button>
+
+  <script>
+    // 1. 반 고흐 '별이 빛나는 밤' + 크리스마스 눈 내리는 배경 애니메이션
+    const canvas = document.getElementById('starry-canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // 반 고흐 스타일의 빛나는 큰 별들 (노란색/주황색 후광)
+    const bigStars = [
+      { xRatio: 0.82, yRatio: 0.16, radius: 18, color: '#fde047' }, // 초승달/큰 별 느낌
+      { xRatio: 0.18, yRatio: 0.22, radius: 10, color: '#fef08a' },
+      { xRatio: 0.48, yRatio: 0.14, radius: 8,  color: '#fde047' },
+      { xRatio: 0.65, yRatio: 0.28, radius: 9,  color: '#fcd34d' },
+      { xRatio: 0.32, yRatio: 0.35, radius: 7,  color: '#fef08a' }
+    ];
+
+    // 소용돌이치는 붓터치 입자들
+    const swirls = Array.from({ length: 90 }, (_, i) => ({
+      angle: (i / 90) * Math.PI * 2,
+      radius: 30 + (i % 15) * 14,
+      speed: 0.004 + (i % 5) * 0.001,
+      cxRatio: i % 2 === 0 ? 0.42 : 0.72,
+      cyRatio: i % 2 === 0 ? 0.32 : 0.45,
+      color: i % 3 === 0 ? 'rgba(253, 224, 71, 0.35)' : (i % 2 === 0 ? 'rgba(56, 189, 248, 0.35)' : 'rgba(147, 197, 253, 0.25)'),
+      size: 2 + (i % 3)
+    }));
+
+    // 크리스마스 눈송이
+    const snowflakes = Array.from({ length: 65 }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: Math.random() * 2.5 + 1,
+      speedY: Math.random() * 0.8 + 0.3,
+      speedX: Math.random() * 0.4 - 0.2
+    }));
+
+    let tick = 0;
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+      tick += 0.03;
+
+      // 소용돌이 붓터치 그리기
+      swirls.forEach(s => {
+        s.angle += s.speed;
+        const cx = width * s.cxRatio;
+        const cy = height * s.cyRatio;
+        const x = cx + Math.cos(s.angle) * s.radius * 1.6;
+        const y = cy + Math.sin(s.angle) * s.radius * 0.7;
+
+        ctx.beginPath();
+        ctx.arc(x, y, s.size, 0, Math.PI * 2);
+        ctx.fillStyle = s.color;
+        ctx.fill();
+      });
+
+      // 빛나는 반 고흐 별 (점선 고리 후광 효과)
+      bigStars.forEach((star, idx) => {
+        const sx = width * star.xRatio;
+        const sy = height * star.yRatio;
+        const pulse = Math.sin(tick + idx) * 2;
+
+        // 외곽 빛무리 고리 (반 고흐 특유의 점선 원형 붓터치 표현)
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(tick * 0.15 * (idx % 2 === 0 ? 1 : -1));
+        ctx.beginPath();
+        ctx.arc(0, 0, star.radius + 10 + pulse, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.35)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 6]);
+        ctx.stroke();
+        ctx.restore();
+
+        // 중심 별빛
+        const grad = ctx.createRadialGradient(sx, sy, 1, sx, sy, star.radius + 6);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.4, star.color);
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(sx, sy, star.radius + 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 눈 내리는 효과
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      snowflakes.forEach(flake => {
+        flake.y += flake.speedY;
+        flake.x += flake.speedX + Math.sin(tick * 0.5) * 0.2;
+        if (flake.y > height) { flake.y = -5; flake.x = Math.random() * width; }
+        if (flake.x > width) flake.x = 0;
+        if (flake.x < 0) flake.x = width;
+
+        ctx.beginPath();
+        ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // 2. 외부 파일 없이 브라우저 자체 오디오(Web Audio API)로 연주되는 오르골 캐롤 (징글벨)
+    let audioCtx = null;
+    let isPlaying = false;
+    let melodyTimer = null;
+
+    // 징글벨 음계 주파수 및 박자 (오르골 톤)
+    const notes = {
+      E5: 659.25, G5: 783.99, C5: 523.25, D5: 587.33, F5: 698.46, R: 0
+    };
+    const jingleBells = [
+      ['E5', 0.25], ['E5', 0.25], ['E5', 0.5],
+      ['E5', 0.25], ['E5', 0.25], ['E5', 0.5],
+      ['E5', 0.25], ['G5', 0.25], ['C5', 0.35], ['D5', 0.15], ['E5', 0.8], ['R', 0.2],
+      ['F5', 0.25], ['F5', 0.25], ['F5', 0.35], ['F5', 0.15],
+      ['F5', 0.25], ['E5', 0.25], ['E5', 0.25], ['E5', 0.25],
+      ['E5', 0.25], ['D5', 0.25], ['D5', 0.25], ['E5', 0.25], ['D5', 0.5], ['G5', 0.5], ['R', 0.3]
+    ];
+
+    function playNote(freq, duration) {
+      if (!audioCtx || freq === 0) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine'; // 맑은 오르골 소리
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration * 1.4);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration * 1.4);
+    }
+
+    let noteIndex = 0;
+    function scheduleNextNote() {
+      if (!isPlaying) return;
+      const [note, dur] = jingleBells[noteIndex];
+      playNote(notes[note], dur);
+      noteIndex = (noteIndex + 1) % jingleBells.length;
+      melodyTimer = setTimeout(scheduleNextNote, dur * 1000);
+    }
+
+    const musicBtn = document.getElementById('musicToggle');
+    musicBtn.addEventListener('click', () => {
+      if (!isPlaying) {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        isPlaying = true;
+        noteIndex = 0;
+        musicBtn.textContent = '⏸️ 캐롤 끄기';
+        scheduleNextNote();
+      } else {
+        isPlaying = false;
+        clearTimeout(melodyTimer);
+        musicBtn.textContent = '🎵 캐롤 켜기';
+      }
+    });
+  </script>
 </body>
 </html>
