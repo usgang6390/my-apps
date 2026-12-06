@@ -27,6 +27,8 @@ nav a:hover,nav a.on{background:#c8352f;color:#fff}
 .box h2{font-size:16px;color:#ffd75e;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #4a64ac}
 .box li{list-style:none;padding:8px 2px;border-bottom:1px solid rgba(120,150,220,.2);font-size:14px;display:flex;justify-content:space-between;gap:10px}
 .box li:last-child{border:0}
+.box a{color:inherit;text-decoration:none}.box a:hover{text-decoration:underline;color:#ffe48a}
+.logo a{color:inherit;text-decoration:none}
 .box li span{color:#9fb4e6;font-size:12px;white-space:nowrap}
 .tag{color:#ff8f87;font-weight:700;margin-right:6px}
 footer{text-align:center;margin-top:26px;font-size:12px;color:#9fb4e6}
@@ -38,11 +40,11 @@ footer{text-align:center;margin-top:26px;font-size:12px;color:#9fb4e6}
 <canvas id="bg"></canvas>
 <div class="wrap">
   <header>
-    <div class="logo">뽐뿌 <small>🎄 Merry Christmas</small></div>
-    <form class="search" onsubmit="return false"><input placeholder="검색어를 입력하세요"><button>검색</button></form>
+    <div class="logo"><a href="https://www.ppomppu.co.kr/" target="_blank" rel="noopener">뽐뿌 <small>🎄 Merry Christmas</small></a></div>
+    <form class="search" method="get" action="https://www.ppomppu.co.kr/search_bbs.php" target="_blank"><input name="keyword" placeholder="검색어를 입력하세요" required><button type="submit">검색</button></form>
   </header>
   <nav>
-    <a class="on" href="#">홈</a><a href="#">뽐뿌게시판</a><a href="#">해외뽐뿌</a><a href="#">알리뽐뿌</a><a href="#">쇼핑뽐뿌</a><a href="#">포럼</a><a href="#">이벤트</a><a href="#">장터</a>
+    <a class="on" href="https://www.ppomppu.co.kr/" target="_blank" rel="noopener">홈</a><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu" target="_blank" rel="noopener">뽐뿌게시판</a><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu4" target="_blank" rel="noopener">해외뽐뿌</a><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu8" target="_blank" rel="noopener">알리뽐뿌</a><a href="https://www.ppomppu.co.kr/" target="_blank" rel="noopener">쇼핑뽐뿌</a><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=freeboard" target="_blank" rel="noopener">포럼</a><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=event_ppomppu" target="_blank" rel="noopener">이벤트</a><a href="https://www.ppomppu.co.kr/" target="_blank" rel="noopener">장터</a>
   </nav>
   <section class="banner">
     <h1>✨ 별이 빛나는 크리스마스 밤 ✨</h1>
@@ -52,26 +54,26 @@ footer{text-align:center;margin-top:26px;font-size:12px;color:#9fb4e6}
     <div class="box">
       <h2>🔥 오늘의 핫딜</h2>
       <ul>
-        <li><div><span class="tag">[쇼핑]</span>크리스마스 LED 트리 장식 세트 (무료배송)</div><span>12분 전</span></li>
-        <li><div><span class="tag">[디지털]</span>무선 이어폰 연말 특가</div><span>28분 전</span></li>
-        <li><div><span class="tag">[식품]</span>쿠키·케이크 홈파티 기획전</div><span>45분 전</span></li>
-        <li><div><span class="tag">[해외]</span>겨울 패딩 블랙프라이데이 이월 할인</div><span>1시간 전</span></li>
-        <li><div><span class="tag">[생활]</span>온수매트 / 전기장판 최저가</div><span>2시간 전</span></li>
-        <li><div><span class="tag">[상품권]</span>문화상품권 충전 이벤트</div><span>3시간 전</span></li>
+        <li><div><span class="tag">[쇼핑]</span><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu" target="_blank" rel="noopener">크리스마스 LED 트리 장식 세트 (무료배송)</a></div><span>12분 전</span></li>
+        <li><div><span class="tag">[디지털]</span><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu" target="_blank" rel="noopener">무선 이어폰 연말 특가</a></div><span>28분 전</span></li>
+        <li><div><span class="tag">[식품]</span><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu" target="_blank" rel="noopener">쿠키·케이크 홈파티 기획전</a></div><span>45분 전</span></li>
+        <li><div><span class="tag">[해외]</span><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu4" target="_blank" rel="noopener">겨울 패딩 블랙프라이데이 이월 할인</a></div><span>1시간 전</span></li>
+        <li><div><span class="tag">[생활]</span><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu" target="_blank" rel="noopener">온수매트 / 전기장판 최저가</a></div><span>2시간 전</span></li>
+        <li><div><span class="tag">[상품권]</span><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu" target="_blank" rel="noopener">문화상품권 충전 이벤트</a></div><span>3시간 전</span></li>
       </ul>
     </div>
     <div class="box">
       <h2>📌 인기 게시글</h2>
       <ul>
-        <li>연말 카드 혜택 총정리</li>
-        <li>선물 추천 받습니다 🎁</li>
-        <li>올해 가장 잘 산 물건</li>
-        <li>눈 오는 날 득템 후기</li>
-        <li>새해 목표 가계부 쓰기</li>
+        <li><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu" target="_blank" rel="noopener">연말 카드 혜택 총정리</a></li>
+        <li><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=freeboard" target="_blank" rel="noopener">선물 추천 받습니다 🎁</a></li>
+        <li><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu" target="_blank" rel="noopener">올해 가장 잘 산 물건</a></li>
+        <li><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=freeboard" target="_blank" rel="noopener">눈 오는 날 득템 후기</a></li>
+        <li><a href="https://www.ppomppu.co.kr/zboard/zboard.php?id=freeboard" target="_blank" rel="noopener">새해 목표 가계부 쓰기</a></li>
       </ul>
     </div>
   </div>
-  <footer>※ 크리스마스 테마 데모 페이지입니다. 게시글 내용은 예시입니다.</footer>
+  <footer>※ 크리스마스 테마 데모 페이지입니다. 모든 링크는 뽐뿌(ppomppu.co.kr) 원본 사이트로 연결됩니다.</footer>
 </div>
 <div id="hint">🎵 화면을 클릭하면 크리스마스 캐롤이 시작됩니다</div>
 <button id="music">🔇 캐롤 켜기</button>
